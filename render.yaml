@@ -17,3 +17,12 @@ services:
       # Shown on the privacy policy page (/privacy). Render asks for it when you create the Blueprint.
       - key: PRIVACY_CONTACT
         sync: false
+      # Accounts + leaderboard (off until both are set). Render makes a random secret once.
+      - key: JWT_SECRET
+        generateValue: true
+      # A MongoDB connection string (e.g. a free MongoDB Atlas cluster). Render asks for it.
+      - key: MONGO_URI
+        sync: false
+      # Name shown as the contest organiser on /rules.
+      - key: CONTEST_ORGANISER
+        sync: false

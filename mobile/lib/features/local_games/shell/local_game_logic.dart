@@ -27,6 +27,10 @@ abstract class LocalGameLogic extends ChangeNotifier {
 
   /// Tells the UI the state changed (used after loading a state sent by the host).
   void changed() => notifyListeners();
+
+  /// True when a one-player game ended with its goal reached (puzzle solved, level
+  /// cleared, code cracked...). Endless score games never set it. Used for Online Wins.
+  bool get soloGoalReached => false;
 }
 
 /// Base for real-time duels that end after a fixed duration.
@@ -51,4 +55,12 @@ abstract class TimedDuel extends LocalGameLogic {
   /// Per-frame game step (spawning, timers...). Called before listeners are notified.
   @protected
   void onUpdate() {}
+}
+
+/// Whether the one-player game played in this match reached its goal. Games that do not
+/// run inside a [LocalGameLogic] host that reports it (the Ball Sort level picker) set it
+/// themselves before they finish. The shell resets it when a match starts and reads it
+/// when the game ends, to report an Online Win for a solo game.
+abstract final class SoloGoal {
+  static bool reached = false;
 }

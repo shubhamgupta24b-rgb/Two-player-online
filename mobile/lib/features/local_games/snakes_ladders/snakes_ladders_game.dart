@@ -6,16 +6,35 @@ import '../../guess_person/models/gp_player.dart';
 import '../shell/local_game_info.dart';
 import '../shell/local_game_logic.dart';
 import '../shell/game_hud.dart';
+import '../shell/corner_pods.dart';
+import '../party/party_widgets.dart' show GameTopBar;
 import '../shell/local_game_shell.dart' show ResultScope;
 import '../shell/ticking_play.dart';
-import '../widgets/dice.dart';
 import '../widgets/pawn.dart';
 
 /// Classic Snakes & Ladders, 2-6 players. Roll, move, climb ladders, slide down snakes.
 /// A 6 rolls again. You need the exact number to land on 100 (otherwise you stay put).
 class SnakesLaddersLogic extends LocalGameLogic {
-  static const ladders = {4: 14, 9: 31, 20: 38, 28: 84, 40: 59, 51: 67, 63: 81, 71: 91};
-  static const snakes = {17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78};
+  static const ladders = {
+    4: 14,
+    9: 31,
+    20: 38,
+    28: 84,
+    40: 59,
+    51: 67,
+    63: 81,
+    71: 91
+  };
+  static const snakes = {
+    17: 7,
+    54: 34,
+    62: 19,
+    64: 60,
+    87: 24,
+    93: 73,
+    95: 75,
+    99: 78
+  };
   final int players;
   final Random _random;
   final List<int> pos; // 0 = not on the board yet
@@ -32,7 +51,8 @@ class SnakesLaddersLogic extends LocalGameLogic {
   @override
   bool get finished => winner != null;
   @override
-  List<int> get scores => [for (var i = 0; i < players; i++) winner == i ? 1 : 0];
+  List<int> get scores =>
+      [for (var i = 0; i < players; i++) winner == i ? 1 : 0];
   @override
   void update(int elapsedMs) {}
 
@@ -92,7 +112,7 @@ final snakesLaddersInfo = LocalGameInfo(
   tagline: 'Climb up, slide down, race to 100!',
   rules: const [
     'Take turns tapping the dice. Your token moves that many squares.',
-    'Land at the foot of a ladder 🪜 to climb up; land on a snake 🐍 head and slide down.',
+    'Land at the foot of a ladder to climb up; land on a snake head and slide down.',
     'Rolling a 6 gives you another roll. You need the exact number to land on 100.',
   ],
   scoreUnit: 'wins',
@@ -104,7 +124,14 @@ final snakesLaddersInfo = LocalGameInfo(
   }),
   online: RelaySpec<SnakesLaddersLogic>(
     create: (n) => SnakesLaddersLogic(players: n),
-    save: (g) => {'pos': g.pos, 'turn': g.turn, 'roll': g.lastRoll, 'rolls': g.rolls, 'winner': g.winner, 'msg': g.message},
+    save: (g) => {
+      'pos': g.pos,
+      'turn': g.turn,
+      'roll': g.lastRoll,
+      'rolls': g.rolls,
+      'winner': g.winner,
+      'msg': g.message
+    },
     load: (g, s, me) {
       g.pos.setAll(0, ints(s['pos']));
       g.turn = asInt(s['turn']);
@@ -133,15 +160,22 @@ class _SnlTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = players[g.turn];
-    ResultScope.of(context)?.subtitle = g.winner == null ? null : '${players[g.winner!].name} reached 100';
+    ResultScope.of(context)?.subtitle =
+        g.winner == null ? null : '${players[g.winner!].name} reached 100';
     return MomentWatcher<int>(
       value: g.rolls,
       onChange: (fx, _, __) {
         final m = g.message;
         if (m.contains('Ladder!')) {
-          keyMoment(fx, 'LADDER!', sub: stripEmoji(m).replaceFirst('Ladder! ', ''), sound: 'jump');
+          keyMoment(fx, 'LADDER!',
+              sub: stripEmoji(m).replaceFirst('Ladder! ', ''), sound: 'jump');
         } else if (m.contains('Snake!')) {
-          keyMoment(fx, 'SNAKE!', sub: stripEmoji(m).replaceFirst('Snake! ', ''), sound: 'lose', color: StatusColors.danger, buzz: HapticWeight.heavy, shake: true);
+          keyMoment(fx, 'SNAKE!',
+              sub: stripEmoji(m).replaceFirst('Snake! ', ''),
+              sound: 'lose',
+              color: StatusColors.danger,
+              buzz: HapticWeight.heavy,
+              shake: true);
         } else if (g.lastRoll == 6 && !g.finished) {
           fx?.pop('ROLL AGAIN');
         }
@@ -149,43 +183,47 @@ class _SnlTable extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Space.s, Space.xs, Space.s, Space.m),
         child: Column(children: [
-          ScoreHud(
+          GameTopBar(
             title: 'Snakes & Ladders',
-            state: g.finished ? 'Game over' : '${current.name}: roll',
-            players: players,
-            turn: g.finished ? null : g.turn,
-            score: (i) => '${g.pos[i]}',
-            tag: (i) => i == g.turn && !g.finished ? 'ROLL' : null,
+            subtitle: g.finished ? 'Game over' : '${current.name}: roll',
           ),
-          const SizedBox(height: Space.s),
+          const SizedBox(height: Space.xs),
           Expanded(
-            child: Center(
-              child: AspectRatio(
+            child: CornerPodsAround(
+              players: players,
+              seats: CornerSeats.around(players.length),
+              turn: g.finished ? null : g.turn,
+              status: g.message,
+              score: (i) => '${g.pos[i]}',
+              tag: (i) => i == g.turn && !g.finished ? 'ROLL' : null,
+              prompt: (i) => !g.finished && i == g.turn
+                  ? '${possessive(current.name)} roll'
+                  : null,
+              action: (i) => CornerDie(
+                value: i == g.turn ? (g.lastRoll ?? 1) : 1,
+                rollId: i == g.turn ? g.rolls : 0,
+                color: players[i].color,
+                active: !g.finished && i == g.turn,
+                onRoll: !g.finished && i == g.turn
+                    ? () {
+                        haptic(HapticWeight.medium);
+                        GameAudio.sfx('throw');
+                        g.roll();
+                      }
+                    : null,
+              ),
+              board: AspectRatio(
                 aspectRatio: 1,
                 child: Semantics(
-                  label: 'Board. ${[for (var i = 0; i < players.length; i++) '${players[i].name} on ${g.pos[i]}'].join(', ')}',
-                  child: BoardFrame(child: RepaintBoundary(child: _Board(players: players, g: g))),
+                  label: 'Board. ${[
+                    for (var i = 0; i < players.length; i++)
+                      '${players[i].name} on ${g.pos[i]}'
+                  ].join(', ')}',
+                  child: BoardFrame(
+                      child: RepaintBoundary(
+                          child: _Board(players: players, g: g))),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: Space.s),
-          DiceTray(
-            message: g.message,
-            player: current,
-            turnText: '${possessive(current.name)} roll',
-            dice: RollingDice(
-              value: g.lastRoll ?? 1,
-              rollId: g.rolls,
-              color: current.color,
-              size: 60,
-              onTap: g.finished
-                  ? null
-                  : () {
-                      haptic(HapticWeight.medium);
-                      GameAudio.sfx('throw');
-                      g.roll();
-                    },
             ),
           ),
         ]),
@@ -208,9 +246,17 @@ class _Board extends StatelessWidget {
         if (n == 0) continue;
         final (col, row) = SnakesLaddersLogic.cell(n);
         // Fan out tokens sharing a square.
-        final same = [for (var q = 0; q < players.length; q++) if (g.pos[q] == n) q];
+        final same = [
+          for (var q = 0; q < players.length; q++)
+            if (g.pos[q] == n) q
+        ];
         final k = same.indexOf(p);
-        final off = same.length == 1 ? Offset.zero : Offset(cos(k * 2 * pi / same.length), sin(k * 2 * pi / same.length)) * s * 0.2;
+        final off = same.length == 1
+            ? Offset.zero
+            : Offset(cos(k * 2 * pi / same.length),
+                    sin(k * 2 * pi / same.length)) *
+                s *
+                0.2;
         tokens.add(AnimatedPositioned(
           key: ValueKey('t$p'),
           duration: Motion.of(context, const Duration(milliseconds: 600)),
@@ -219,29 +265,40 @@ class _Board extends StatelessWidget {
           top: row * s + s * 0.12 + off.dy,
           width: s * 0.66,
           height: s * 0.66,
-          child: CustomPaint(painter: PawnPainter(players[p].color, PlayerPalette.indexOf(players[p].color) ?? p, glow: p == g.turn && !g.finished)),
+          child: CustomPaint(
+              painter: PawnPainter(players[p].color,
+                  PlayerPalette.indexOf(players[p].color) ?? p,
+                  glow: p == g.turn && !g.finished)),
         ));
       }
       return Stack(children: [
-        const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _SnlPainter()))),
+        const Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _SnlPainter()))),
         ...tokens,
       ]);
     });
   }
 }
 
-/// Paper board: alternating cream and pastel squares with Nunito numbers, wooden ladders
-/// and patterned snakes with heads, eyes and tongues. The 100 square has a flag.
+/// Classic printed board: bright alternating squares (red, yellow, green, blue on cream)
+/// numbered 1-100 boustrophedon, chunky 3D wooden ladders and smooth curved snakes with
+/// a shaded body, diamond scales, a pale belly, eyes and a forked tongue.
 class _SnlPainter extends CustomPainter {
   const _SnlPainter();
-  static const _cream = Color(0xFFFFF8EC);
-  static const _pastels = [Color(0xFFFFE3B3), Color(0xFFD4F1D2), Color(0xFFD3E6FB), Color(0xFFF6D6E8), Color(0xFFE7DDF8)];
-  static const _ink = Color(0xFF5A4A3A);
+  static const _cream = Color(0xFFFFF6E0);
+  static const _brights = [
+    Color(0xFFFF8A80), // red
+    Color(0xFFFFE082), // yellow
+    Color(0xFFA5D6A7), // green
+    Color(0xFF90CAF9), // blue
+  ];
+  static const _ink = Color(0xFF3A2A1E);
   static const _snakes = [
-    (Color(0xFF2EAA4F), Color(0xFF1B7A35)),
-    (Color(0xFFE53935), Color(0xFF9E1F1C)),
-    (Color(0xFF7B4DFF), Color(0xFF4B2BB0)),
-    (Color(0xFFFF8A3D), Color(0xFFB85A1A)),
+    (Color(0xFF43C15F), Color(0xFF1B7A35)),
+    (Color(0xFFE53935), Color(0xFF8E1C1A)),
+    (Color(0xFF8A5CFF), Color(0xFF4B2BB0)),
+    (Color(0xFFFF9A3D), Color(0xFFB85A1A)),
+    (Color(0xFF26C6DA), Color(0xFF00838F)),
   ];
 
   @override
@@ -252,105 +309,233 @@ class _SnlPainter extends CustomPainter {
       return Offset((c + 0.5) * s, (r + 0.5) * s);
     }
 
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = const Color(0x40704A20);
     for (var n = 1; n <= 100; n++) {
       final (c, r) = SnakesLaddersLogic.cell(n);
       final rect = Rect.fromLTWH(c * s, r * s, s, s);
-      canvas.drawRect(rect, Paint()..color = (c + r).isEven ? _cream : _pastels[(n ~/ 10) % _pastels.length]);
-      canvas.drawRect(
-          rect,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.6
-            ..color = const Color(0x22704A20));
+      final fill = (c + r).isEven ? _cream : _brights[(n ~/ 2) % _brights.length];
+      canvas.drawRect(rect, Paint()..color = fill);
+      // A soft inner bevel so each square reads as a printed tile.
+      canvas.drawLine(rect.topLeft, rect.topRight,
+          Paint()..color = Colors.white.withValues(alpha: 0.6)..strokeWidth = 1.2);
+      canvas.drawRect(rect, grid);
       if (n == 100) {
-        paintIcon(canvas, GameIcons.flag, Rect.fromCenter(center: rect.center, width: s * 0.62, height: s * 0.62));
+        canvas.drawRect(rect, Paint()..color = const Color(0xFFFFD23F));
+        canvas.drawRect(rect, grid);
+        paintIcon(
+            canvas,
+            GameIcons.flag,
+            Rect.fromCenter(
+                center: rect.center, width: s * 0.62, height: s * 0.62));
       } else {
         final tp = TextPainter(
-          text: TextSpan(text: '$n', style: TextStyle(fontFamily: Fonts.body, color: _ink.withValues(alpha: 0.75), fontSize: s * 0.24, fontWeight: FontWeight.w900)),
+          text: TextSpan(
+              text: '$n',
+              style: TextStyle(
+                  fontFamily: Fonts.body,
+                  color: _ink.withValues(alpha: 0.8),
+                  fontSize: s * 0.25,
+                  fontWeight: FontWeight.w900)),
           textDirection: TextDirection.ltr,
         )..layout();
-        tp.paint(canvas, Offset(c * s + s * 0.08, r * s + s * 0.04));
+        tp.paint(canvas, Offset(c * s + s * 0.07, r * s + s * 0.03));
       }
     }
-    // Ladders: two wooden rails with rungs and a soft shadow.
+    {
+      // START marker on square 1.
+      final (c, r) = SnakesLaddersLogic.cell(1);
+      final tp = TextPainter(
+        text: TextSpan(
+            text: 'START',
+            style: TextStyle(
+                fontFamily: Fonts.body,
+                color: _ink.withValues(alpha: 0.7),
+                fontSize: s * 0.15,
+                fontWeight: FontWeight.w900)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas,
+          Offset(c * s + (s - tp.width) / 2, r * s + s - tp.height - s * 0.05));
+    }
+
+    // Ladders: two thick wooden rails with a lit edge, round rungs and a cast shadow.
     SnakesLaddersLogic.ladders.forEach((from, to) {
       final a = centre(from), b = centre(to);
       final dir = b - a;
       final unit = dir / dir.distance;
-      final normal = Offset(-unit.dy, unit.dx) * s * 0.18;
+      final normal = Offset(-unit.dy, unit.dx) * s * 0.2;
+      final ext = unit * s * 0.18; // rails run a little past the squares
+      final a0 = a - ext, b0 = b + ext;
       final shadow = Paint()
-        ..color = const Color(0x40000000)
-        ..strokeWidth = s * 0.1
-        ..strokeCap = StrokeCap.round;
-      final rail = Paint()
-        ..shader = LinearGradient(colors: const [Color(0xFFC68A4E), Color(0xFF8B5A2B)]).createShader(Rect.fromPoints(a, b))
-        ..strokeWidth = s * 0.09
-        ..strokeCap = StrokeCap.round;
-      final rung = Paint()
-        ..color = const Color(0xFFB07A42)
-        ..strokeWidth = s * 0.065
-        ..strokeCap = StrokeCap.round;
-      final rungs = (dir.distance / (s * 0.42)).floor();
+        ..color = const Color(0x55000000)
+        ..strokeWidth = s * 0.12
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.03);
+      final rungs = (dir.distance / (s * 0.38)).floor();
+      final sh = Offset(s * 0.05, s * 0.07);
       for (final side in [normal, -normal]) {
-        canvas.drawLine(a + side + const Offset(2, 3), b + side + const Offset(2, 3), shadow);
+        canvas.drawLine(a0 + side + sh, b0 + side + sh, shadow);
       }
-      for (var i = 1; i < rungs; i++) {
-        final p = a + dir * (i / rungs);
-        canvas.drawLine(p + normal, p - normal, rung);
+      final rungPaint = Paint()
+        ..strokeWidth = s * 0.075
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF9C6630);
+      final rungLit = Paint()
+        ..strokeWidth = s * 0.025
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFE2B07A);
+      for (var i = 0; i <= rungs; i++) {
+        final p = a + dir * (i / max(rungs, 1));
+        canvas.drawLine(p + normal + sh * 0.6, p - normal + sh * 0.6,
+            shadow..strokeWidth = s * 0.07);
+        canvas.drawLine(p + normal, p - normal, rungPaint);
+        canvas.drawLine(p + normal - unit * s * 0.015,
+            p - normal - unit * s * 0.015, rungLit);
       }
-      canvas.drawLine(a + normal, b + normal, rail);
-      canvas.drawLine(a - normal, b - normal, rail);
+      for (final side in [normal, -normal]) {
+        canvas.drawLine(
+            a0 + side,
+            b0 + side,
+            Paint()
+              ..color = const Color(0xFF7A4A1E)
+              ..strokeWidth = s * 0.12
+              ..strokeCap = StrokeCap.round);
+        canvas.drawLine(
+            a0 + side,
+            b0 + side,
+            Paint()
+              ..color = const Color(0xFFC68A4E)
+              ..strokeWidth = s * 0.075
+              ..strokeCap = StrokeCap.round);
+        canvas.drawLine(
+            a0 + side - normal * 0.12,
+            b0 + side - normal * 0.12,
+            Paint()
+              ..color = const Color(0xFFF0C48E)
+              ..strokeWidth = s * 0.022
+              ..strokeCap = StrokeCap.round);
+      }
     });
-    // Snakes: a wavy body with a darker diamond pattern, a head with eyes and a tongue.
+
+    // Snakes: a smooth S-curve from head to tail, tapering, with shading and scales.
     var k = 0;
     SnakesLaddersLogic.snakes.forEach((head, tail) {
       final a = centre(head), b = centre(tail);
       final dir = b - a;
-      final normal = Offset(-dir.dy, dir.dx) / dir.distance;
+      final len = dir.distance;
+      final normal = Offset(-dir.dy, dir.dx) / len;
+      final waves = max(1.5, len / (s * 2.2));
+      final amp = s * 0.42;
       final pts = <Offset>[];
-      const steps = 32;
+      const steps = 60;
       for (var i = 0; i <= steps; i++) {
         final t = i / steps;
-        pts.add(a + dir * t + normal * sin(t * pi * 3) * s * 0.35 * (1 - t * 0.5));
-      }
-      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-      for (final p in pts.skip(1)) {
-        path.lineTo(p.dx, p.dy);
+        final env = sin(t * pi).clamp(0.25, 1.0); // calmer at head and tail
+        pts.add(a + dir * t + normal * sin(t * pi * waves) * amp * env);
       }
       final (body, dark) = _snakes[k++ % _snakes.length];
-      canvas.drawPath(
-          path.shift(const Offset(2, 3)),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = s * 0.2
-            ..strokeCap = StrokeCap.round
-            ..color = const Color(0x40000000));
-      // Taper: thicker near the head.
-      for (var i = 0; i < pts.length - 1; i++) {
-        final w = s * (0.22 - 0.12 * i / pts.length);
+      final light = Color.lerp(body, Colors.white, 0.4)!;
+      double width(int i) => s * (0.3 - 0.22 * i / steps);
+      // Shadow.
+      for (var i = 0; i < steps; i++) {
+        canvas.drawLine(
+            pts[i] + Offset(s * 0.05, s * 0.07),
+            pts[i + 1] + Offset(s * 0.05, s * 0.07),
+            Paint()
+              ..strokeWidth = width(i)
+              ..strokeCap = StrokeCap.round
+              ..color = const Color(0x40000000));
+      }
+      // Outline, body, then a lit stripe along the back.
+      for (var i = 0; i < steps; i++) {
         canvas.drawLine(
             pts[i],
             pts[i + 1],
             Paint()
-              ..strokeWidth = w
+              ..strokeWidth = width(i) + s * 0.04
+              ..strokeCap = StrokeCap.round
+              ..color = dark);
+      }
+      for (var i = 0; i < steps; i++) {
+        canvas.drawLine(
+            pts[i],
+            pts[i + 1],
+            Paint()
+              ..strokeWidth = width(i)
               ..strokeCap = StrokeCap.round
               ..color = body);
-        if (i.isEven && i > 1) canvas.drawCircle(pts[i], w * 0.22, Paint()..color = dark);
       }
-      final fwd = (pts[0] - pts[1]) / (pts[0] - pts[1]).distance;
+      for (var i = 0; i < steps; i++) {
+        final d = pts[i + 1] - pts[i];
+        final n = Offset(-d.dy, d.dx) / max(d.distance, 0.001);
+        final off = n * width(i) * 0.22;
+        canvas.drawLine(
+            pts[i] + off,
+            pts[i + 1] + off,
+            Paint()
+              ..strokeWidth = width(i) * 0.28
+              ..strokeCap = StrokeCap.round
+              ..color = light.withValues(alpha: 0.75));
+      }
+      // Diamond scales.
+      for (var i = 4; i < steps - 2; i += 4) {
+        final d = pts[i + 1] - pts[i];
+        final u = d / max(d.distance, 0.001);
+        final n = Offset(-u.dy, u.dx);
+        final w = width(i) * 0.32;
+        final c = pts[i] - n * width(i) * 0.08;
+        canvas.drawPath(
+            Path()
+              ..moveTo((c + u * w).dx, (c + u * w).dy)
+              ..lineTo((c + n * w * 0.7).dx, (c + n * w * 0.7).dy)
+              ..lineTo((c - u * w).dx, (c - u * w).dy)
+              ..lineTo((c - n * w * 0.7).dx, (c - n * w * 0.7).dy)
+              ..close(),
+            Paint()..color = dark.withValues(alpha: 0.75));
+      }
+      // Head.
+      final fwd = (pts[0] - pts[2]) / (pts[0] - pts[2]).distance;
       final side = Offset(-fwd.dy, fwd.dx);
-      canvas.drawOval(Rect.fromCenter(center: a, width: s * 0.42, height: s * 0.42), Paint()..color = body);
-      canvas.drawLine(
-          a + fwd * s * 0.2,
-          a + fwd * s * 0.36,
+      final hc = a + fwd * s * 0.04;
+      canvas.save();
+      canvas.translate(hc.dx, hc.dy);
+      canvas.rotate(atan2(fwd.dy, fwd.dx));
+      final oval = Rect.fromCenter(
+          center: Offset.zero, width: s * 0.56, height: s * 0.42);
+      canvas.drawOval(oval.inflate(s * 0.02), Paint()..color = dark);
+      canvas.drawOval(
+          oval,
           Paint()
+            ..shader = RadialGradient(
+                    center: const Alignment(-0.2, -0.4),
+                    colors: [light, body])
+                .createShader(oval));
+      canvas.restore();
+      canvas.drawPath(
+          Path()
+            ..moveTo((hc + fwd * s * 0.26).dx, (hc + fwd * s * 0.26).dy)
+            ..lineTo((hc + fwd * s * 0.42).dx, (hc + fwd * s * 0.42).dy)
+            ..moveTo((hc + fwd * s * 0.42).dx, (hc + fwd * s * 0.42).dy)
+            ..lineTo((hc + fwd * s * 0.5 + side * s * 0.05).dx,
+                (hc + fwd * s * 0.5 + side * s * 0.05).dy)
+            ..moveTo((hc + fwd * s * 0.42).dx, (hc + fwd * s * 0.42).dy)
+            ..lineTo((hc + fwd * s * 0.5 - side * s * 0.05).dx,
+                (hc + fwd * s * 0.5 - side * s * 0.05).dy),
+          Paint()
+            ..style = PaintingStyle.stroke
             ..color = const Color(0xFFE53935)
-            ..strokeWidth = s * 0.035
+            ..strokeWidth = s * 0.03
             ..strokeCap = StrokeCap.round);
       for (final sgn in [-1.0, 1.0]) {
-        final e = a + side * sgn * s * 0.09 + fwd * s * 0.05;
-        canvas.drawCircle(e, s * 0.055, Paint()..color = Colors.white);
-        canvas.drawCircle(e + fwd * s * 0.012, s * 0.028, Paint()..color = Colors.black);
+        final e = hc + side * sgn * s * 0.11 + fwd * s * 0.07;
+        canvas.drawCircle(e, s * 0.065, Paint()..color = Colors.white);
+        canvas.drawCircle(
+            e + fwd * s * 0.015, s * 0.034, Paint()..color = Colors.black);
+        canvas.drawCircle(e - side * s * 0.015 - fwd * s * 0.01, s * 0.012,
+            Paint()..color = Colors.white);
       }
     });
   }

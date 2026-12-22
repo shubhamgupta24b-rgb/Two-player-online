@@ -52,7 +52,9 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       });
       return;
     }
-    nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LobbyScreen()), (r) => r.isFirst);
+    nav.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LobbyScreen()),
+        (r) => r.isFirst);
   }
 
   @override
@@ -61,50 +63,83 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 10), child: PageHeader(label: 'Join a room', title: 'Enter the code')),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 10),
+                child:
+                    PageHeader(label: 'Join a room', title: 'Enter the code')),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Center(child: GameIcon(GameIcons.lock, size: 52, color: t.flat ? FlatPalette.ink : Brand.gold)),
-                      const SizedBox(height: 10),
-                      Text('Ask the host for the 6-letter code on their screen', textAlign: TextAlign.center, style: t.styles.body.copyWith(color: t.onBgMuted)),
-                      const SizedBox(height: 20),
-                      Shake(
-                        trigger: _fails == 0 ? null : _fails,
-                        child: _CodeBoxes(
-                          ctrl: ctrl,
-                          focus: focus,
-                          error: _error != null,
-                          onChanged: () => setState(() => _error = null),
-                          onSubmit: _join,
-                        ),
-                      ),
-                      AnimatedSize(
-                        duration: Motion.of(context, Motion.normal),
-                        child: _error == null
-                            ? const SizedBox(width: double.infinity)
-                            : Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: Text(_error!,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(fontFamily: Fonts.body, fontSize: 14, fontWeight: FontWeight.w900, color: t.flat ? FlatPalette.close : const Color(0xFFFF8E8B))),
-                                ),
-                              ),
-                      ),
-                      const SizedBox(height: 24),
-                      GoldButton(busy ? 'Joining…' : 'Join room', icon: GameIcons.forward, height: 58, onPressed: _complete && !busy ? _join : null),
-                      const SizedBox(height: 24),
-                      const _Tip(icon: GameIcons.wifi, text: 'Everyone plays on the same server: online, or the same Wi-Fi host.'),
-                      const SizedBox(height: 8),
-                      const _Tip(icon: GameIcons.restart, text: 'The host picks the games: you stay in the room between rounds.'),
-                    ]),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                              child: GameIcon(GameIcons.lock,
+                                  size: 52,
+                                  color:
+                                      t.onLight ? FlatPalette.ink : t.accentInk)),
+                          const SizedBox(height: 10),
+                          Text(
+                              'Ask the host for the 6-letter code on their screen',
+                              textAlign: TextAlign.center,
+                              style:
+                                  t.styles.body.copyWith(color: t.onBgMuted)),
+                          const SizedBox(height: 20),
+                          Shake(
+                            trigger: _fails == 0 ? null : _fails,
+                            child: _CodeBoxes(
+                              ctrl: ctrl,
+                              focus: focus,
+                              error: _error != null,
+                              onChanged: () => setState(() => _error = null),
+                              onSubmit: _join,
+                            ),
+                          ),
+                          // Two lines are always kept for the error, so the Join button
+                          // doesn't move when an error shows or clears.
+                          SizedBox(
+                            height: 48,
+                            child: _error == null
+                                ? null
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: Text(_error!,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontFamily: Fonts.body,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w900,
+                                              color: t.onLight
+                                                  ? FlatPalette.close
+                                                  : const Color(0xFFFF8E8B))),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(height: 8),
+                          GoldButton(busy ? 'Joining…' : 'Join room',
+                              icon: GameIcons.forward,
+                              height: 58,
+                              onPressed: _complete && !busy ? _join : null),
+                          const SizedBox(height: 24),
+                          const _Tip(
+                              icon: GameIcons.wifi,
+                              text:
+                                  'Everyone plays on the same server: online, or the same Wi-Fi host.'),
+                          const SizedBox(height: 8),
+                          const _Tip(
+                              icon: GameIcons.restart,
+                              text:
+                                  'The host picks the games: you stay in the room between rounds.'),
+                        ]),
                   ),
                 ),
               ),
@@ -123,15 +158,20 @@ class _CodeBoxes extends StatelessWidget {
   final VoidCallback onChanged;
   final VoidCallback onSubmit;
   final bool error;
-  const _CodeBoxes({required this.ctrl, required this.focus, required this.onChanged, required this.onSubmit, this.error = false});
+  const _CodeBoxes(
+      {required this.ctrl,
+      required this.focus,
+      required this.onChanged,
+      required this.onSubmit,
+      this.error = false});
 
   @override
   Widget build(BuildContext context) {
     final text = ctrl.text;
     final t = context.tk;
-    final ink = t.flat ? FlatPalette.ink : Colors.white;
-    final gold = t.flat ? FlatPalette.ink : Brand.gold;
-    final red = t.flat ? FlatPalette.close : const Color(0xFFFF5E5B);
+    final ink = t.onLight ? FlatPalette.ink : t.text;
+    final gold = t.onLight ? FlatPalette.ink : t.accentInk;
+    final red = t.onLight ? FlatPalette.close : const Color(0xFFFF5E5B);
     return LayoutBuilder(builder: (context, c) {
       final box = ((c.maxWidth - 5 * 8) / _codeLength).clamp(36.0, 58.0);
       return SizedBox(
@@ -142,21 +182,24 @@ class _CodeBoxes extends StatelessWidget {
               for (var i = 0; i < _codeLength; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+                  duration: Motion.of(context, Motion.fast),
                   width: box,
                   height: box * 1.2,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: t.flat ? Colors.white : (i < text.length ? Brand.gold.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.10)),
-                    borderRadius: Radii.rCard,
-                    border: Border.all(
-                      color: error
-                          ? red
-                          : (i == text.length && focus.hasFocus ? gold : (i < text.length ? gold.withValues(alpha: 0.6) : (t.flat ? FlatPalette.stroke : Colors.white.withValues(alpha: 0.14)))),
-                      width: 2,
-                    ),
+                  decoration: context.skin.surface(
+                    radius: Radii.card,
+                    sunken: i >= text.length,
+                    tint: i < text.length ? gold : null,
+                    ring: error
+                        ? red
+                        : (i == text.length && focus.hasFocus ? gold : null),
+                    depth: 0.6,
                   ),
-                  child: Text(i < text.length ? text[i] : '', style: TextStyle(fontFamily: Fonts.display, color: ink, fontSize: (box * 0.55).clamp(20.0, 30.0))),
+                  child: Text(i < text.length ? text[i] : '',
+                      style: TextStyle(
+                          fontFamily: Fonts.display,
+                          color: ink,
+                          fontSize: (box * 0.55).clamp(20.0, 30.0))),
                 ),
               ],
             ]),
@@ -174,11 +217,15 @@ class _CodeBoxes extends StatelessWidget {
                 autocorrect: false,
                 enableSuggestions: false,
                 textCapitalization: TextCapitalization.characters,
+                // The return key says what it does: join.
+                textInputAction: TextInputAction.go,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
-                  TextInputFormatter.withFunction((_, v) => v.copyWith(text: v.text.toUpperCase())),
+                  TextInputFormatter.withFunction(
+                      (_, v) => v.copyWith(text: v.text.toUpperCase())),
                 ],
-                decoration: const InputDecoration(counterText: '', border: InputBorder.none),
+                decoration: const InputDecoration(
+                    counterText: '', border: InputBorder.none),
                 onChanged: (_) => onChanged(),
                 onSubmitted: (_) => onSubmit(),
               ),
@@ -197,14 +244,20 @@ class _Tip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
-    final muted = t.flat ? FlatPalette.inkMuted : NeonPalette.textMuted;
+    final muted = t.onLight ? FlatPalette.inkMuted : t.textMuted;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: t.flat ? Colors.white : t.surface, borderRadius: Radii.rChip, border: Border.all(color: t.flat ? FlatPalette.stroke : t.stroke)),
+      decoration: context.skin.surface(radius: Radii.chip, depth: 0.6),
       child: Row(children: [
         GameIcon(icon, size: 18, color: muted),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: TextStyle(fontFamily: Fonts.body, color: muted, fontSize: 13, fontWeight: FontWeight.w700))),
+        Expanded(
+            child: Text(text,
+                style: TextStyle(
+                    fontFamily: Fonts.body,
+                    color: muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700))),
       ]),
     );
   }

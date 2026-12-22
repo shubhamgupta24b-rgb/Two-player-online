@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app_flavor.dart';
 import 'app_theme_ext.dart';
 import 'party_logo.dart';
@@ -27,66 +28,173 @@ class AppColors {
 /// The token set for app screens in this build.
 final appTokens = flatStyle ? GameTokens.flatSet : GameTokens.neon;
 
-ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: AppColors.purple, brightness: Brightness.dark).copyWith(
+/// The app theme. [light] is the white look the player can pick in Settings; the
+/// default (dark) is the original look.
+ThemeData buildAppTheme({bool light = false}) {
+  if (light && !flatStyle) return _buildLightTheme();
+  final scheme = ColorScheme.fromSeed(
+          seedColor: AppColors.gold, brightness: Brightness.dark)
+      .copyWith(
     primary: AppColors.gold,
-    onPrimary: AppColors.night,
-    secondary: AppColors.blue,
+    onPrimary: Skin.onAccent,
+    secondary: AppColors.gold,
     surface: AppColors.night,
   );
   return ThemeData(
     useMaterial3: true,
     fontFamily: Fonts.body,
-    colorScheme: scheme,
+    colorScheme: scheme.copyWith(shadow: Colors.transparent),
+    shadowColor: Colors.transparent,
+    cardTheme: const CardThemeData(elevation: 0),
+    bottomSheetTheme: const BottomSheetThemeData(elevation: 0, modalElevation: 0),
+    popupMenuTheme: const PopupMenuThemeData(elevation: 0),
+    // Pointer hover waits a moment so passing over a button doesn't flash its label;
+    // touch shows it on long press.
+    tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
+    elevatedButtonTheme: const ElevatedButtonThemeData(style: ButtonStyle(elevation: WidgetStatePropertyAll(0))),
     extensions: [appTokens],
     scaffoldBackgroundColor: AppColors.deep,
-    appBarTheme: const AppBarTheme(backgroundColor: AppColors.night, foregroundColor: Colors.white, centerTitle: true),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: AppColors.navy, contentTextStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-    dialogTheme: const DialogThemeData(backgroundColor: AppColors.night),
+    pageTransitionsTheme: Skin.pageTransitions,
+    appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.night,
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        // Icon brightness only: a status-bar colour (Material 3 defaults to transparent)
+        // makes Flutter call the deprecated Window.setStatusBarColor on Android 15+.
+        systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark)),
+    snackBarTheme: const SnackBarThemeData(
+        elevation: 0,
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.navy,
+        contentTextStyle:
+            TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+    dialogTheme: const DialogThemeData(elevation: 0, backgroundColor: AppColors.night),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.glass,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: AppColors.gold, width: 2)),
-      hintStyle: const TextStyle(color: Colors.white38),
+      fillColor: Skin.fieldFill,
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Skin.rChip),
+          borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Skin.rChip),
+          borderSide: const BorderSide(color: Skin.fieldFocus, width: 2)),
+      hintStyle: const TextStyle(color: Colors.white54),
     ),
   );
 }
 
-/// Navy night background with soft blue and red glows, like the logo.
+ThemeData _buildLightTheme() {
+  final scheme = ColorScheme.fromSeed(
+          seedColor: AppColors.gold, brightness: Brightness.light)
+      .copyWith(
+    // Gold as text (links, text buttons) needs the deep gold to read on white.
+    primary: LightColors.accentInk,
+    onPrimary: Colors.white,
+    secondary: LightColors.accentInk,
+    surface: LightColors.surface,
+    onSurface: LightColors.ink,
+    onSurfaceVariant: LightColors.inkMuted,
+    outline: LightColors.strokeStrong,
+    outlineVariant: LightColors.stroke,
+    error: LightColors.danger,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.light,
+    fontFamily: Fonts.body,
+    colorScheme: scheme.copyWith(shadow: Colors.transparent),
+    shadowColor: Colors.transparent,
+    cardTheme: const CardThemeData(elevation: 0),
+    bottomSheetTheme: const BottomSheetThemeData(elevation: 0, modalElevation: 0),
+    popupMenuTheme: const PopupMenuThemeData(elevation: 0),
+    // Pointer hover waits a moment so passing over a button doesn't flash its label;
+    // touch shows it on long press.
+    tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
+    elevatedButtonTheme: const ElevatedButtonThemeData(style: ButtonStyle(elevation: WidgetStatePropertyAll(0))),
+    extensions: [GameTokens.lightSet],
+    scaffoldBackgroundColor: LightColors.bg,
+    pageTransitionsTheme: Skin.pageTransitions,
+    dividerTheme: const DividerThemeData(color: LightColors.stroke),
+    iconTheme: const IconThemeData(color: LightColors.ink),
+    textTheme: Typography.blackMountainView.apply(
+        bodyColor: LightColors.ink, displayColor: LightColors.ink),
+    appBarTheme: const AppBarTheme(
+        backgroundColor: LightColors.bg,
+        foregroundColor: LightColors.ink,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: true,
+        systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light)),
+    snackBarTheme: const SnackBarThemeData(
+        elevation: 0,
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: LightColors.ink,
+        contentTextStyle:
+            TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+    dialogTheme: const DialogThemeData(elevation: 0, backgroundColor: LightColors.surface),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) =>
+          s.contains(WidgetState.selected) ? Colors.white : LightColors.inkMuted),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) =>
+          s.contains(WidgetState.selected) ? Colors.transparent : LightColors.inkMuted),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: LightColors.ink, selectionHandleColor: Skin.accentDeep),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: LightColors.surfaceDeep,
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Skin.rChip),
+          borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Skin.rChip),
+          borderSide: const BorderSide(color: Skin.accentDeep, width: 2)),
+      hintStyle: const TextStyle(color: LightColors.inkMuted),
+      labelStyle: const TextStyle(color: LightColors.inkMuted),
+    ),
+  );
+}
+
+/// Keeps [child] (a game and everything it opens) in the original dark look, whatever
+/// theme the player picked for the app. Boards and game chrome are designed for it.
+class GameThemeScope extends StatelessWidget {
+  final Widget child;
+  const GameThemeScope({super.key, required this.child});
+
+  static final _dark = buildAppTheme();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<GameTokens>();
+    final inner = (tokens == null || !tokens.light)
+        ? child
+        : Theme(data: _dark, child: child);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+          systemNavigationBarIconBrightness: Brightness.light),
+      child: inner,
+    );
+  }
+}
+
+/// A route for a game screen: always the dark look (see [GameThemeScope]).
+MaterialPageRoute<T> gameRoute<T>(WidgetBuilder builder) => MaterialPageRoute<T>(
+    builder: (context) => GameThemeScope(child: Builder(builder: builder)));
+
+/// Every app page's background: the skin's world.
 class AppBackground extends StatelessWidget {
   final Widget child;
   const AppBackground({super.key, required this.child});
   @override
-  Widget build(BuildContext context) => flatStyle ? FlatBackground(child: child) : DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.45, 1], colors: [NeonPalette.bgTop, NeonPalette.bg, NeonPalette.bgBottom]),
-        ),
-        child: Stack(children: [
-          const Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Glows()))),
-          Positioned.fill(child: child),
-        ]),
-      );
-}
-
-class _Glows extends CustomPainter {
-  const _Glows();
-  @override
-  void paint(Canvas canvas, Size size) {
-    void glow(Offset c, double r, Color color) => canvas.drawCircle(
-        c, r, Paint()..shader = RadialGradient(colors: [color.withValues(alpha: 0.12), color.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: c, radius: r)));
-    glow(Offset(-size.width * 0.1, size.height * 0.12), size.width * 0.7, AppColors.blue);
-    glow(Offset(size.width * 1.1, size.height * 0.35), size.width * 0.7, AppColors.red);
-    glow(Offset(size.width * 0.5, size.height * 1.05), size.width * 0.8, AppColors.purple);
-    // A few sparkles.
-    final dot = Paint()..color = Colors.white.withValues(alpha: 0.35);
-    for (final (x, y, r) in const [(0.12, 0.06, 1.6), (0.82, 0.1, 2.0), (0.6, 0.22, 1.2), (0.25, 0.42, 1.4), (0.9, 0.55, 1.8), (0.08, 0.75, 1.5), (0.7, 0.85, 1.3)]) {
-      canvas.drawCircle(Offset(size.width * x, size.height * y), r, dot);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) => flatStyle
+      ? FlatBackground(child: child)
+      : context.skin.background(child: child);
 }
 
 /// The app logo with a soft neon glow behind it.
@@ -97,12 +205,8 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: size * 0.3, offset: Offset(-size * 0.06, 0)),
-            BoxShadow(color: AppColors.red.withValues(alpha: 0.3), blurRadius: size * 0.3, offset: Offset(size * 0.06, 0)),
-          ],
         ),
         child: PartyLogoIcon(size: size),
       );
@@ -117,9 +221,20 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 10, left: 2),
         child: Row(children: [
-          Container(width: 4, height: 16, decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2))),
+          Container(
+              width: 4,
+              height: 16,
+              decoration: BoxDecoration(
+                  color: AppColors.gold,
+                  borderRadius: BorderRadius.circular(2))),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 1.6))),
+          Expanded(
+              child: Text(text,
+                  style: TextStyle(
+                      color: context.tk.onBg,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      letterSpacing: 1.6))),
           if (trailing != null) trailing!,
         ]),
       );
@@ -132,7 +247,13 @@ class PressableCard extends StatefulWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final String? semanticLabel;
-  const PressableCard({super.key, required this.colors, required this.child, this.onTap, this.padding = const EdgeInsets.all(16), this.semanticLabel});
+  const PressableCard(
+      {super.key,
+      required this.colors,
+      required this.child,
+      this.onTap,
+      this.padding = const EdgeInsets.all(16),
+      this.semanticLabel});
   @override
   State<PressableCard> createState() => _PressableCardState();
 }
@@ -142,7 +263,6 @@ class _PressableCardState extends State<PressableCard> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    final shadow = Color.lerp(widget.colors.last, Colors.black, 0.55)!;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -152,17 +272,16 @@ class _PressableCardState extends State<PressableCard> {
         onTapUp: enabled ? (_) => setState(() => _down = false) : null,
         onTapCancel: enabled ? () => setState(() => _down = false) : null,
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          transform: Matrix4.translationValues(0, _down ? 4 : 0, 0),
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: widget.colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.stroke),
-            boxShadow: [if (!_down) BoxShadow(color: shadow, offset: const Offset(0, 5))],
+        child: AnimatedScale(
+          scale: _down ? Skin.pressScale : 1,
+          duration: Motion.of(context, Motion.fast),
+          curve: Motion.easeOut,
+          child: AnimatedContainer(
+            duration: Motion.of(context, Motion.fast),
+            padding: widget.padding,
+            decoration: context.skin.surface(tint: widget.colors.first, pressed: _down),
+            child: Opacity(opacity: enabled ? 1 : 0.55, child: widget.child),
           ),
-          child: Opacity(opacity: enabled ? 1 : 0.55, child: widget.child),
         ),
       ),
     );

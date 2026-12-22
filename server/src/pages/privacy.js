@@ -24,19 +24,22 @@ function privacyHtml() {
 </style></head>
 <body><main>
 <h1>Privacy Policy</h1>
-<p class="date">Party Games and Party Games Flat · Effective 3 October 2026</p>
+<p class="date">Party Games and Party Games Flat · Effective 26 November 2026</p>
 <div class="box">
 <h2>In short</h2>
-<p>No account, no email, no ads, no tracking. You only type a player name. Games on one phone never leave that phone.</p>
+<p>No email or phone number. Guests only type a player name; an optional account adds a username and password for the online leaderboard. Games on one phone never leave that phone. The app shows ads from Google AdMob.</p>
 
 <h2>What we collect</h2>
 <ul>
   <li><b>Your player name</b>: the name you type when you start. Other players in your room see it.</li>
   <li><b>A random player ID</b>: made on your phone (it isn't linked to you, your phone number or your Google account) so you can rejoin a room after a short disconnect.</li>
+  <li><b>Account (optional)</b>: if you create one, your username, your password (stored only as a bcrypt hash, never in plain text) and your online win count,
+      for the leaderboard and the online winners contest (<a href="/rules">Official Rules</a>). Your sign-in token is kept in your phone's secure storage.</li>
   <li><b>Game moves</b>: when you play online, your moves (and drawings in Draw &amp; Guess) are sent through our server to the other players in your room.</li>
 </ul>
-<p>We do <b>not</b> collect your email, phone number, contacts, location, photos, camera, microphone, or advertising ID.
-The app has no ads and no analytics.</p>
+<p>We do <b>not</b> collect your email, phone number, contacts, location, photos, camera or microphone.
+The app shows ads through Google AdMob, which may use your device's advertising ID and asks for consent where the law requires it
+(see <a href="https://policies.google.com/technologies/ads">how Google uses data in ads</a>). The app has no analytics.</p>
 
 <h2>Where it is kept</h2>
 <p>Your name and player ID are saved on your phone so you don't have to type them again.</p>
@@ -44,11 +47,14 @@ ${stored}
 <p>Like any website, the hosting provider may briefly keep technical logs (such as IP addresses) to run and protect the service.</p>
 
 <h2>Who we share it with</h2>
-<p>Only the other players in your room see your name and moves. We do not sell or share data with anyone else.</p>
+<p>Only the other players in your room see your name and moves. Account usernames and win counts are shown on the public leaderboard.
+We do not sell your data or share it with anyone else, apart from the ad data Google AdMob handles as described above.</p>
 
 <h2>Deleting your data</h2>
 <p>In the app, open <b>Home &gt; Privacy</b> and tap <b>Delete my data on this phone</b>, or uninstall the app.
 That removes your name and player ID from the phone.</p>
+<p>To delete an account, open <b>Home &gt; Account &gt; Delete account</b> in the app, or use the <a href="/delete-account">account deletion page</a>.
+Your username, password hash and wins are removed from the server straight away.</p>
 
 <h2>Children</h2>
 <p>The app is a party game for teenagers and adults and is not directed at children under 13.

@@ -3,8 +3,32 @@ import '../shell/local_game_logic.dart';
 import '../solo/solo_common.dart';
 
 /// The fruits from smallest to biggest. Two of the same merge into the next one.
-const fruitEmoji = ['🍒', '🍓', '🍇', '🍊', '🍋', '🍎', '🍐', '🍑', '🍍', '🍈', '🍉'];
-const fruitRadius = [0.045, 0.058, 0.072, 0.088, 0.105, 0.124, 0.146, 0.17, 0.196, 0.226, 0.26];
+const fruitEmoji = [
+  '🍒',
+  '🍓',
+  '🍇',
+  '🍊',
+  '🍋',
+  '🍎',
+  '🍐',
+  '🍑',
+  '🍍',
+  '🍈',
+  '🍉',
+];
+const fruitRadius = [
+  0.045,
+  0.058,
+  0.072,
+  0.088,
+  0.105,
+  0.124,
+  0.146,
+  0.17,
+  0.196,
+  0.226,
+  0.26,
+];
 
 /// Points for making a fruit of each size (two watermelons vanish for a bonus).
 const mergePoints = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55];
@@ -13,10 +37,16 @@ const watermelonBonus = 100;
 /// Fruits you can be handed to drop (the five smallest).
 const dropLevels = 5;
 
+/// Burst power-up: remove every fruit of these smallest tiers
+/// (cherry, strawberry, grapes).
+const burstMaxLevel = 2;
+const maxBurstsPerGame = 2;
+
 class Fruit {
   double x, y, vx = 0, vy = 0;
   final int level;
-  final int bornMs;
+  /// Moved forward when a "continue" gives the pile a fresh grace period.
+  int bornMs;
   Fruit(this.x, this.y, this.level, this.bornMs);
   double get r => fruitRadius[level];
 }
@@ -25,10 +55,12 @@ class Fruit {
 /// (y grows downwards). Fruits fall, bounce, roll, stack and merge.
 class FruitBox {
   static const height = 1.5;
-  static const dangerY = 0.3; // the red line: fruit resting above it for too long ends the game
+  static const dangerY =
+      0.3; // the red line: fruit resting above it for too long ends the game
   static const spawnY = 0.13;
   static const dropCooldownMs = 450;
-  static const graceMs = 1500; // a freshly dropped fruit may pass the line on its way down
+  static const graceMs =
+      1500; // a freshly dropped fruit may pass the line on its way down
   static const dangerMs = 2600;
   static const _gravity = 3.2;
   static const _dt = 1 / 120;
@@ -38,7 +70,8 @@ class FruitBox {
   int score = 0;
   int next; // the fruit you hold
   int after; // the one after it
-  double aimX = 0.5; // where the held fruit hangs (not part of the online state)
+  double aimX =
+      0.5; // where the held fruit hangs (not part of the online state)
   bool over = false;
   int? dangerSince;
   int biggest = 0; // biggest fruit made so far
@@ -46,11 +79,12 @@ class FruitBox {
   int nowMs = 0;
   double _acc = 0;
   int _lastMs = 0;
-  final List<(double x, double y, int level, int ms)> pops = []; // recent merges, for effects
+  final List<(double x, double y, int level, int ms)> pops =
+      []; // recent merges, for effects
+  /// Fruits just removed by a Burst, for the burst animation.
+  final List<(double x, double y, int level, int ms)> bursts = [];
 
-  FruitBox(this.rng)
-      : next = rng.nextInt(3),
-        after = rng.nextInt(3);
+  FruitBox(this.rng) : next = rng.nextInt(3), after = rng.nextInt(3);
 
   bool get canDrop => !over && nowMs - lastDropMs >= dropCooldownMs;
   bool get inDanger => dangerSince != null;
@@ -58,7 +92,25 @@ class FruitBox {
   int _randomDrop() {
     // Small fruits more often than big ones.
     final r = rng.nextDouble();
-    return r < 0.32 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.93 ? 3 : 4;
+    return r < 0.32
+        ? 0
+        : r < 0.6
+        ? 1
+        : r < 0.8
+        ? 2
+        : r < 0.93
+        ? 3
+        : 4;
+  }
+
+  /// Removes every fruit of [burstMaxLevel] or smaller. Returns how many popped.
+  int burstSmallFruits() {
+    final gone = fruits.where((f) => f.level <= burstMaxLevel).toList();
+    fruits.removeWhere((f) => f.level <= burstMaxLevel);
+    for (final f in gone) {
+      bursts.add((f.x, f.y, f.level, nowMs));
+    }
+    return gone.length;
   }
 
   /// Drops the held fruit at [x] (0..1 across the box). Returns false if it can't yet.
@@ -172,15 +224,23 @@ class FruitBox {
         if (gone.contains(b) || b.level != a.level) continue;
         final dx = b.x - a.x, dy = b.y - a.y, touch = (a.r + b.r) * 1.02;
         if (dx * dx + dy * dy > touch * touch) continue;
-        gone..add(a)..add(b);
+        gone
+          ..add(a)
+          ..add(b);
         final mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         if (a.level == fruitEmoji.length - 1) {
           score += watermelonBonus; // two watermelons: both vanish
         } else {
           final up = a.level + 1;
-          final f = Fruit(mx, my, up, nowMs - graceMs) // a merged fruit is never "freshly dropped"
-            ..vx = (a.vx + b.vx) / 2
-            ..vy = min(0, (a.vy + b.vy) / 2) - 0.25; // a little pop upwards
+          final f =
+              Fruit(
+                  mx,
+                  my,
+                  up,
+                  nowMs - graceMs,
+                ) // a merged fruit is never "freshly dropped"
+                ..vx = (a.vx + b.vx) / 2
+                ..vy = min(0, (a.vy + b.vy) / 2) - 0.25; // a little pop upwards
           born.add(f);
           score += mergePoints[up];
           biggest = max(biggest, up);
@@ -196,7 +256,9 @@ class FruitBox {
   }
 
   void _checkDanger() {
-    final above = fruits.any((f) => nowMs - f.bornMs > graceMs && f.y - f.r < dangerY);
+    final above = fruits.any(
+      (f) => nowMs - f.bornMs > graceMs && f.y - f.r < dangerY,
+    );
     if (!above) {
       dangerSince = null;
     } else {
@@ -207,21 +269,36 @@ class FruitBox {
 
   /// Online state: every fruit as x, y (thousandths) and size, plus score and the next fruits.
   Map<String, dynamic> save() => {
-        'f': [for (final f in fruits) ...[(f.x * 1000).round(), (f.y * 1000).round(), f.level]],
-        's': score,
-        'n': next,
-        'a': after,
-        'o': over,
-        'd': dangerSince != null,
-        'b': biggest,
-        'p': [for (final p in pops) ...[(p.$1 * 1000).round(), (p.$2 * 1000).round(), p.$3]],
-      };
+    'f': [
+      for (final f in fruits) ...[
+        (f.x * 1000).round(),
+        (f.y * 1000).round(),
+        f.level,
+      ],
+    ],
+    's': score,
+    'n': next,
+    'a': after,
+    'o': over,
+    'd': dangerSince != null,
+    'b': biggest,
+    'p': [
+      for (final p in pops) ...[
+        (p.$1 * 1000).round(),
+        (p.$2 * 1000).round(),
+        p.$3,
+      ],
+    ],
+  };
 
   void load(Map<String, dynamic> s, int nowMs) {
     final f = (s['f'] as List).cast<num>();
     fruits
       ..clear()
-      ..addAll([for (var i = 0; i + 2 < f.length; i += 3) Fruit(f[i] / 1000, f[i + 1] / 1000, f[i + 2].toInt(), -100000)]);
+      ..addAll([
+        for (var i = 0; i + 2 < f.length; i += 3)
+          Fruit(f[i] / 1000, f[i + 1] / 1000, f[i + 2].toInt(), -100000),
+      ]);
     score = (s['s'] as num).toInt();
     next = (s['n'] as num).toInt();
     after = (s['a'] as num).toInt();
@@ -231,26 +308,79 @@ class FruitBox {
     final p = (s['p'] as List).cast<num>();
     pops
       ..clear()
-      ..addAll([for (var i = 0; i + 2 < p.length; i += 3) (p[i] / 1000, p[i + 1] / 1000, p[i + 2].toInt(), nowMs)]);
+      ..addAll([
+        for (var i = 0; i + 2 < p.length; i += 3)
+          (p[i] / 1000, p[i + 1] / 1000, p[i + 2].toInt(), nowMs),
+      ]);
     this.nowMs = nowMs;
   }
 }
 
-/// Fruit Merge on your own: keep merging until the box overflows.
+/// How long the overflow choice ("Watch ad to continue" / "End game") stays up before the
+/// game ends by itself. Long enough to read it and start an ad.
+const overflowChoiceMs = 30000;
+
+/// Fruit Merge on your own: keep merging until the box overflows. When it does, the game
+/// waits on the overflow choice instead of ending: continuing (rewarded ad) resumes play,
+/// "End game" or the end of the choice countdown ends it.
 class FruitMergeSolo extends SoloLogic {
   final FruitBox box;
+  int burstsUsed = 0;
+  int? _overflowAt;
   FruitMergeSolo({Random? random}) : box = FruitBox(random ?? Random());
+
+  /// The box has overflowed and the player is choosing: continue or end.
+  bool get awaitingChoice => box.over && !over;
+
+  /// Seconds left on the overflow choice (0 when there is none).
+  int get choiceSecondsLeft {
+    final at = _overflowAt;
+    if (at == null || !awaitingChoice) return 0;
+    return max(0, ((overflowChoiceMs - (now - at)) / 1000).ceil());
+  }
+
+  bool get canBurst => !box.over && burstsUsed < maxBurstsPerGame;
 
   @override
   void step(int now) {
     box.advance(now);
     score = box.score;
-    if (box.over) gameOver(1600);
+    if (box.over) {
+      _overflowAt ??= now;
+      if (now - _overflowAt! >= overflowChoiceMs) gameOver(400);
+    }
     notifyListeners();
+  }
+
+  /// "End game" on the overflow choice.
+  void endGame() {
+    if (awaitingChoice) gameOver(0);
   }
 
   void drop(double x) {
     if (box.drop(x)) notifyListeners();
+  }
+
+  /// Grant a Burst after a rewarded ad: pop the smallest 3 fruit tiers.
+  /// Returns how many fruits were removed (0 if none or the cap was hit).
+  int removeSmallFruits() {
+    if (!canBurst) return 0;
+    final n = box.burstSmallFruits();
+    if (n > 0) burstsUsed++;
+    notifyListeners();
+    return n;
+  }
+
+  void saveFromOver() {
+    box.over = false;
+    box.dangerSince = null;
+    _overflowAt = null;
+    cancelGameOver();
+    // Fruits still above the line get a fresh grace period, so play really resumes.
+    for (final f in box.fruits) {
+      if (f.y - f.r < FruitBox.dangerY) f.bornMs = box.nowMs;
+    }
+    notifyListeners();
   }
 
   void aim(double x) {
@@ -264,8 +394,8 @@ class FruitMergeSolo extends SoloLogic {
 class FruitMergeBattle extends TimedDuel {
   final List<FruitBox> boxes;
   FruitMergeBattle({int players = 2, int durationMs = 120000, Random? random})
-      : boxes = List.generate(players, (_) => FruitBox(random ?? Random())),
-        super(durationMs);
+    : boxes = List.generate(players, (_) => FruitBox(random ?? Random())),
+      super(durationMs);
 
   @override
   bool get finished => super.finished || boxes.every((b) => b.over);

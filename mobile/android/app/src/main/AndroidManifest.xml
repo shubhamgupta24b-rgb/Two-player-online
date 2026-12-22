@@ -1,11 +1,22 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 
     <application
         android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:name="${applicationName}"
         android:theme="@style/LaunchTheme">
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${googleMobileAdsAppId}" />
+        <provider
+            android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            android:authorities="${applicationId}.mobileadsinitprovider"
+            android:enabled="${googleMobileAdsEnabled}"
+            android:exported="false"
+            tools:replace="android:enabled" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

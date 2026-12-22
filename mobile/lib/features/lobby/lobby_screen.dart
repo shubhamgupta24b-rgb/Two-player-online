@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/auth/authentication_manager.dart';
 import '../../core/network/socket_manager.dart';
 import '../../core/room/room_manager.dart';
-import '../../core/ui/app_ui.dart' show AppBackground;
+import '../../core/ui/app_ui.dart' show AppBackground, GameThemeScope;
 import '../../core/ui/components.dart';
 import '../../games/game_catalog.dart';
 import '../../games/game_host_screen.dart';
@@ -31,41 +31,62 @@ class LobbyScreen extends StatelessWidget {
       return const Scaffold(body: SizedBox.shrink());
     }
 
-    if (room.status != 'lobby') return GameHostScreen(room: room);
+    // The game itself keeps the dark look whatever theme the app uses.
+    if (room.status != 'lobby') {
+      return GameThemeScope(child: GameHostScreen(room: room));
+    }
 
     final myId = context.read<AuthenticationManager>().token.split(':')[1];
     final isHost = room.hostId == myId;
     final me = room.players.where((p) => p.userId == myId).firstOrNull;
     final host = room.players.where((p) => p.userId == room.hostId).firstOrNull;
-    final game = gameCatalog.firstWhere((g) => g.id == room.gameType, orElse: () => GameInfo(room.gameType, gameName(room.gameType)));
+    final game = gameCatalog.firstWhere((g) => g.id == room.gameType,
+        orElse: () => GameInfo(room.gameType, gameName(room.gameType)));
     final n = room.players.length;
     final fits = n >= game.minPlayers && n <= game.maxPlayers;
     final away = room.players.where((p) => !p.connected).toList();
 
     Future<void> run(Future<String?> f) async {
       final err = await f;
-      if (err != null && context.mounted) showToast(context, friendlyError(err), tone: Tone.danger, duration: const Duration(seconds: 3));
+      if (err != null && context.mounted) {
+        showToast(context, friendlyError(err),
+            tone: Tone.danger, duration: const Duration(seconds: 3));
+      }
     }
 
     Future<void> pick() async {
       final id = await Navigator.push<String>(
         context,
-        MaterialPageRoute(builder: (_) => GamePickerScreen(selectedId: room.gameType, playable: room.playable, playerCount: n)),
+        MaterialPageRoute(
+            builder: (_) => GamePickerScreen(
+                selectedId: room.gameType,
+                playable: room.playable,
+                playerCount: n)),
       );
       if (id != null) await run(rm.selectGame(id));
     }
 
     Future<void> leave() async {
-      if (await confirmAction(context, title: 'Leave the room?', message: 'Your friends can carry on without you.', confirm: 'Leave', cancel: 'Stay', emoji: null)) {
+      if (await confirmAction(context,
+          title: 'Leave the room?',
+          message: 'Your friends can carry on without you.',
+          confirm: 'Leave',
+          cancel: 'Stay',
+          emoji: null)) {
         await rm.leave();
       }
     }
 
-    final notReady = room.players.where((p) => !p.ready && p.userId != room.hostId).map((p) => p.username).toList();
+    final notReady = room.players
+        .where((p) => !p.ready && p.userId != room.hostId)
+        .map((p) => p.username)
+        .toList();
     final ready = room.players.where((p) => p.ready).length;
     final waitLine = n < game.minPlayers
         ? 'Waiting for ${game.minPlayers - n} more ${game.minPlayers - n == 1 ? 'player' : 'players'}…'
-        : (notReady.isEmpty ? (fits ? 'Everyone is ready!' : 'Pick a game for $n players') : 'Waiting for ${notReady.join(', ')} to tap Ready…');
+        : (notReady.isEmpty
+            ? (fits ? 'Everyone is ready' : 'Pick a game for $n players')
+            : 'Waiting for ${notReady.join(', ')} to tap Ready…');
 
     return PopScope(
       canPop: false,
@@ -76,70 +97,172 @@ class LobbyScreen extends StatelessWidget {
       child: Scaffold(
         body: AppBackground(
           child: SafeArea(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Row(children: [
-                  SizedBox(width: 92, child: Align(alignment: Alignment.centerLeft, child: _LeaveButton(onTap: leave))),
-                  Expanded(child: Semantics(header: true, child: Text('GAME ROOM', textAlign: TextAlign.center, style: t.styles.label))),
-                  SizedBox(width: 92, child: Align(alignment: Alignment.centerRight, child: RoundButton(icon: GameIcons.settings, label: 'Settings', onPressed: () => showSettingsSheet(context)))),
-                ]),
-              ),
-              // Non-blocking states: our connection, and anyone who dropped out.
-              ValueListenableBuilder<bool>(
-                valueListenable: socket.connected,
-                builder: (_, on, __) => AnimatedSize(
-                  duration: Motion.of(context, Motion.normal),
-                  child: on
-                      ? const SizedBox(width: double.infinity)
-                      : const Padding(padding: EdgeInsets.fromLTRB(16, 10, 16, 0), child: ConnectionBanner(state: LinkState.reconnecting)),
-                ),
-              ),
-              if (away.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  child: host != null && !host.connected && !isHost
-                      ? const ConnectionBanner(state: LinkState.hostLeft)
-                      : ConnectionBanner(state: LinkState.playerLeft, who: away.map((p) => p.username).join(', ')),
-                ),
-              Expanded(
-                child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 14), children: [
-                  _CodeCard(code: room.code, quickPlay: room.isPublic),
-                  const SizedBox(height: 14),
-                  Row(children: [
-                    Expanded(child: Text('PLAYERS · $n / ${room.maxPlayers}', style: TextStyle(fontFamily: Fonts.body, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1.82, color: t.onBg))),
-                    Text('$ready ready', style: TextStyle(fontFamily: Fonts.body, fontSize: 12, fontWeight: FontWeight.w800, color: t.onBgMuted)),
-                  ]),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < room.players.length; i++) ...[
-                    _PlayerRow(player: room.players[i], seat: i, isHost: room.players[i].userId == room.hostId, isMe: room.players[i].userId == myId),
-                    const SizedBox(height: 8),
-                  ],
-                  for (var i = room.players.length; i < room.maxPlayers; i++) ...[_EmptySeat(seat: i), const SizedBox(height: 8)],
-                  const SizedBox(height: 6),
-                  _GameCard(game: game, fits: fits, playerCount: n, isHost: isHost, onChange: pick),
-                ]),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(isHost ? waitLine : (me?.ready == true ? 'You are ready. The host starts the game.' : 'Tap Ready when you are set'),
-                        textAlign: TextAlign.center, style: TextStyle(fontFamily: Fonts.body, fontSize: 13, fontWeight: FontWeight.w800, color: t.onBgMuted)),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: Row(children: [
+                      SizedBox(
+                          width: 92,
+                          child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: _LeaveButton(onTap: leave))),
+                      Expanded(
+                          child: Semantics(
+                              header: true,
+                              child: Text('GAME ROOM',
+                                  textAlign: TextAlign.center,
+                                  style: t.styles.h2.copyWith(fontWeight: FontWeight.w900)))),
+                      SizedBox(
+                          width: 92,
+                          child: Align(
+                              alignment: Alignment.centerRight,
+                              child: RoundButton(
+                                  icon: GameIcons.settings,
+                                  label: 'Settings',
+                                  onPressed: () =>
+                                      showSettingsSheet(context)))),
+                    ]),
                   ),
-                  const SizedBox(height: 10),
-                  if (isHost) ...[
-                    GoldButton('Start ${game.name}', icon: GameIcons.play, height: 58, onPressed: room.allReady && fits ? () => run(rm.start()) : null),
-                    const SizedBox(height: 10),
-                    KitButton('Party mode · 5 random games', icon: GameIcons.dice5, style: KitButtonStyle.outline, onPressed: room.allReady ? () => run(rm.startParty(5)) : null),
-                  ] else if (me?.ready == true)
-                    _ReadyDone(onTap: () => run(rm.setReady(false)))
-                  else
-                    GoldButton('Ready', icon: GameIcons.check, height: 58, onPressed: () => run(rm.setReady(true))),
+                  Expanded(
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: socket.connected,
+                      builder: (_, on, list) {
+                        // Non-blocking states (our connection, anyone who dropped out) float
+                        // over the bottom of the list, so they never push the room code or the
+                        // players down while someone is about to tap.
+                        final banners = [
+                          if (!on) const ConnectionBanner(state: LinkState.reconnecting),
+                          if (away.isNotEmpty)
+                            host != null && !host.connected && !isHost
+                                ? const ConnectionBanner(state: LinkState.hostLeft)
+                                : ConnectionBanner(
+                                    state: LinkState.playerLeft,
+                                    who: away.map((p) => p.username).join(', ')),
+                        ];
+                        return Stack(children: [
+                          Positioned.fill(child: list!),
+                          if (banners.isNotEmpty)
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 6,
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                for (final b in banners) ...[
+                                  b,
+                                  if (b != banners.last) const SizedBox(height: 6),
+                                ],
+                              ]),
+                            ),
+                        ]);
+                      },
+                      child: ListView(
+                        // Extra room at the end so the last row can scroll clear of a banner.
+                        padding: EdgeInsets.fromLTRB(16, 14, 16, away.isNotEmpty ? 76 : 14),
+                        children: [
+                          _CodeCard(code: room.code, quickPlay: room.isPublic),
+                          const SizedBox(height: 14),
+                          Row(children: [
+                            Expanded(
+                                child: Text('PLAYERS · $n / ${room.maxPlayers}',
+                                    style: TextStyle(
+                                        fontFamily: Fonts.body,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.82,
+                                        fontFeatures: kTabular,
+                                        color: t.onBg))),
+                            Text('$ready ready',
+                                style: TextStyle(
+                                    fontFamily: Fonts.body,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: kTabular,
+                                    color: t.onBgMuted)),
+                          ]),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < room.players.length; i++) ...[
+                            _PlayerRow(
+                                player: room.players[i],
+                                seat: i,
+                                isHost: room.players[i].userId == room.hostId,
+                                isMe: room.players[i].userId == myId),
+                            const SizedBox(height: 8),
+                          ],
+                          for (var i = room.players.length;
+                              i < room.maxPlayers;
+                              i++) ...[
+                            _EmptySeat(seat: i),
+                            const SizedBox(height: 8)
+                          ],
+                          const SizedBox(height: 6),
+                          _GameCard(
+                              game: game,
+                              fits: fits,
+                              playerCount: n,
+                              isHost: isHost,
+                              onChange: pick),
+                        ]),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Always two lines tall: "Waiting for Ravi, Meera, … to tap Ready"
+                          // grows and shrinks as people get ready, and must not move the
+                          // buttons under it.
+                          SizedBox(
+                            height: 36,
+                            child: Center(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                    isHost
+                                        ? waitLine
+                                        : (me?.ready == true
+                                            ? 'You are ready. The host starts the game.'
+                                            : 'Tap Ready when you are set'),
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontFamily: Fonts.body,
+                                        fontSize: 13,
+                                        height: 1.3,
+                                        fontWeight: FontWeight.w800,
+                                        color: t.onBgMuted)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          if (isHost) ...[
+                            GoldButton('Start ${game.name}',
+                                icon: GameIcons.play,
+                                height: 58,
+                                onPressed: room.allReady && fits
+                                    ? () => run(rm.start())
+                                    : null),
+                            const SizedBox(height: 10),
+                            KitButton('Party mode · 5 random games',
+                                icon: GameIcons.dice5,
+                                style: KitButtonStyle.outline,
+                                onPressed: room.allReady
+                                    ? () => run(rm.startParty(5))
+                                    : null),
+                          ] else if (me?.ready == true)
+                            _ReadyDone(onTap: () => run(rm.setReady(false)))
+                          else
+                            GoldButton('Ready',
+                                icon: GameIcons.check,
+                                height: 58,
+                                onPressed: () => run(rm.setReady(true))),
+                        ]),
+                  ),
                 ]),
-              ),
-            ]),
           ),
         ),
       ),
@@ -152,24 +275,31 @@ class _LeaveButton extends StatelessWidget {
   const _LeaveButton({required this.onTap});
   @override
   Widget build(BuildContext context) {
-    final c = context.tk.flat ? FlatPalette.close : const Color(0xFFFF8E8B);
+    final c = context.tk.onLight ? FlatPalette.close : const Color(0xFFFF8E8B);
     return Semantics(
       button: true,
       label: 'Leave room',
       excludeSemantics: true,
-      child: Material(
-        color: context.tk.flat ? Colors.white : Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: Radii.rChip, side: BorderSide(color: c.withValues(alpha: 0.6))),
-        child: InkWell(
-          borderRadius: Radii.rChip,
-          onTap: onTap,
-          child: SizedBox(
-            height: kTouchTarget,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Center(child: Text('Leave', style: TextStyle(fontFamily: Fonts.body, fontSize: 13, fontWeight: FontWeight.w900, color: c))),
-            ),
-          ),
+      child: Squash(
+        enabled: true,
+        onTap: () {
+          haptic(HapticWeight.selection);
+          onTap();
+        },
+        builder: (_) => Container(
+          height: kTouchTarget,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+              color: context.tk.onLight ? Colors.white : Colors.transparent,
+              borderRadius: Radii.rChip,
+              border: Border.all(color: c.withValues(alpha: 0.6))),
+          child: Center(
+              child: Text('Leave',
+                  style: TextStyle(
+                      fontFamily: Fonts.body,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      color: c))),
         ),
       ),
     );
@@ -187,25 +317,36 @@ class _ReadyDone extends StatelessWidget {
       button: true,
       label: 'Ready. Tap to undo',
       excludeSemantics: true,
-      child: Material(
-        color: t.flat ? Colors.white : StatusColors.success.withValues(alpha: 0.12),
-        shape: RoundedRectangleBorder(borderRadius: Radii.rButton, side: BorderSide(color: t.success, width: 2)),
-        child: InkWell(
-          borderRadius: Radii.rButton,
-          onTap: () {
-            haptic(HapticWeight.selection);
-            onTap();
-          },
-          child: SizedBox(
+      child: Squash(
+        enabled: true,
+        onTap: () {
+          haptic(HapticWeight.selection);
+          onTap();
+        },
+        builder: (_) => Container(
             height: 58,
+            decoration: BoxDecoration(
+                color: t.onLight
+                    ? Colors.white
+                    : StatusColors.success.withValues(alpha: 0.12),
+                borderRadius: Radii.rButton,
+                border: Border.all(color: t.success, width: 2)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               GameIcon(GameIcons.check, size: 22, color: t.success),
               const SizedBox(width: 10),
-              Text('Ready', style: TextStyle(fontFamily: Fonts.display, fontSize: 22, color: t.flat ? t.success : const Color(0xFFB5F0CD))),
+              Text('Ready',
+                  style: TextStyle(
+                      fontFamily: Fonts.display,
+                      fontSize: 22,
+                      color: t.onLight ? t.success : const Color(0xFFB5F0CD))),
               const SizedBox(width: 10),
-              Text('tap to undo', style: TextStyle(fontFamily: Fonts.body, fontSize: 12, fontWeight: FontWeight.w800, color: t.onBgMuted)),
+              Text('tap to undo',
+                  style: TextStyle(
+                      fontFamily: Fonts.body,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: t.onBgMuted)),
             ]),
-          ),
         ),
       ),
     );
@@ -224,51 +365,69 @@ class _CodeCard extends StatelessWidget {
           button: true,
           label: label,
           excludeSemantics: true,
-          child: Material(
-            color: Colors.white.withValues(alpha: 0.14),
-            borderRadius: Radii.rChip,
-            child: InkWell(
-              borderRadius: Radii.rChip,
-              onTap: onTap,
-              child: SizedBox(
-                height: 40,
+          child: Squash(
+            enabled: true,
+            onTap: () {
+              haptic(HapticWeight.selection);
+              onTap();
+            },
+            builder: (down) => Container(
+                height: kTouchTarget,
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: down ? 0.22 : 0.14),
+                    borderRadius: Radii.rChip),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     GameIcon(icon, size: 16),
                     const SizedBox(width: 6),
-                    Text(label, style: const TextStyle(fontFamily: Fonts.body, fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+                    Text(label,
+                        style: const TextStyle(
+                            fontFamily: Fonts.body,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white)),
                   ]),
                 ),
-              ),
             ),
           ),
         );
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Brand.indigo, Brand.indigoDeep]),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        boxShadow: Shadows.small,
-      ),
+      decoration: BoxDecoration(color: Skin.clay,
+        borderRadius: BorderRadius.circular(16)),
       child: Column(children: [
         if (quickPlay) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(color: StatusColors.success.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10), border: Border.all(color: StatusColors.success.withValues(alpha: 0.6))),
-            child: const Text('Open to everyone', style: TextStyle(fontFamily: Fonts.body, fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFB5F0CD))),
+            decoration: BoxDecoration(
+                color: StatusColors.success.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: StatusColors.success.withValues(alpha: 0.6))),
+            child: const Text('Open to everyone',
+                style: TextStyle(
+                    fontFamily: Fonts.body,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFFB5F0CD))),
           ),
           const SizedBox(height: 8),
         ],
-        const Text('ROOM CODE', style: TextStyle(fontFamily: Fonts.body, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.76, color: Brand.goldLine)),
+        const Text('ROOM CODE',
+            style: TextStyle(
+                fontFamily: Fonts.body,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.76,
+                color: Colors.white)),
         const SizedBox(height: 10),
         Semantics(
           container: true,
           label: 'Room code ${code.split('').join(' ')}',
           excludeSemantics: true,
           child: LayoutBuilder(builder: (context, c) {
-            final w = ((c.maxWidth - 5 * 6) / 6).clamp(30.0, 46.0);
+            final w = ((c.maxWidth - (code.length - 1) * 6) / code.length).clamp(0.0, 46.0).toDouble();
             return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var i = 0; i < code.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
@@ -276,8 +435,14 @@ class _CodeCard extends StatelessWidget {
                   width: w,
                   height: w * 1.24,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: Radii.rCard),
-                  child: Text(code[i], style: TextStyle(fontFamily: Fonts.display, fontSize: w * 0.74, height: 1, color: Colors.white)),
+                  decoration: BoxDecoration(color: const Color(0xFFFFBF00),
+                    borderRadius: BorderRadius.circular(8)),
+                  child: Text(code[i],
+                      style: TextStyle(
+                          fontFamily: Fonts.display,
+                          fontSize: w * 0.74,
+                          height: 1,
+                          color: Skin.clay)),
                 ),
               ],
             ]);
@@ -287,14 +452,28 @@ class _CodeCard extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           small(GameIcons.copy, 'Copy', () async {
             await Clipboard.setData(ClipboardData(text: code));
-            if (context.mounted) showToast(context, 'Room code $code copied', tone: Tone.success);
+            if (context.mounted) {
+              showToast(context, 'Room code $code copied', tone: Tone.success);
+            }
           }),
           const SizedBox(width: 8),
-          small(GameIcons.share, 'Share', () => shareText(context, 'Join my Party Games room: $code', copied: 'Room code $code copied')),
+          small(
+              GameIcons.share,
+              'Share',
+              () => shareText(context, 'Join my RivalRoom game: $code',
+                  copied: 'Room code $code copied')),
         ]),
         const SizedBox(height: 10),
-        Text(quickPlay ? 'New players are matched in automatically, or join with this code' : 'Friends tap Join room and enter this code',
-            textAlign: TextAlign.center, style: const TextStyle(fontFamily: Fonts.body, fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFD6DAF7))),
+        Text(
+            quickPlay
+                ? 'New players are matched in automatically, or join with this code'
+                : 'Friends tap Join room and enter this code',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontFamily: Fonts.body,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFD9D2C5))),
       ]),
     );
   }
@@ -306,26 +485,58 @@ class _GameCard extends StatelessWidget {
   final int playerCount;
   final bool isHost;
   final VoidCallback onChange;
-  const _GameCard({required this.game, required this.fits, required this.playerCount, required this.isHost, required this.onChange});
+  const _GameCard(
+      {required this.game,
+      required this.fits,
+      required this.playerCount,
+      required this.isHost,
+      required this.onChange});
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
-    final ink = t.flat ? FlatPalette.ink : Colors.white;
+    final ink = t.onLight ? FlatPalette.ink : t.text;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: t.flat ? Colors.white : t.surface, borderRadius: Radii.rButton, border: Border.all(color: t.flat ? FlatPalette.stroke : Colors.white.withValues(alpha: 0.10))),
+      decoration: context.skin.surface(radius: Radii.button, depth: 0.85),
       child: Row(children: [
         GameThumb(id: game.id, color: game.color, size: 56, radius: 14),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('NEXT GAME', style: TextStyle(fontFamily: Fonts.body, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.54, color: t.flat ? FlatPalette.label : NeonPalette.label)),
-            Text(game.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Fonts.display, fontSize: 20, height: 1.1, color: ink)),
-            Text(fits ? '${game.playersLabel} players' : 'Needs ${game.playersLabel} players · you have $playerCount',
-                style: TextStyle(fontFamily: Fonts.body, fontSize: 12.5, fontWeight: FontWeight.w800, color: fits ? (t.flat ? FlatPalette.inkMuted : NeonPalette.textMuted) : (t.flat ? FlatPalette.close : Brand.gold))),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('NEXT GAME',
+                style: TextStyle(
+                    fontFamily: Fonts.body,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.54,
+                    color: t.onLight ? FlatPalette.label : t.label)),
+            Text(game.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontFamily: Fonts.display,
+                    fontSize: 20,
+                    height: 1.1,
+                    color: ink)),
+            Text(
+                fits
+                    ? '${game.playersLabel} players'
+                    : 'Needs ${game.playersLabel} players · you have $playerCount',
+                style: TextStyle(
+                    fontFamily: Fonts.body,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: fits
+                        ? (t.onLight
+                            ? FlatPalette.inkMuted
+                            : t.textMuted)
+                        : (t.onLight ? FlatPalette.close : Brand.gold))),
           ]),
         ),
-        if (isHost) KitButton('Change', style: KitButtonStyle.outline, height: 40, onPressed: onChange),
+        if (isHost)
+          KitButton('Change',
+              style: KitButtonStyle.outline, height: kTouchTarget, onPressed: onChange),
       ]),
     );
   }
@@ -335,51 +546,105 @@ class _PlayerRow extends StatelessWidget {
   final RoomPlayer player;
   final int seat;
   final bool isHost, isMe;
-  const _PlayerRow({required this.player, required this.seat, required this.isHost, required this.isMe});
+  const _PlayerRow(
+      {required this.player,
+      required this.seat,
+      required this.isHost,
+      required this.isMe});
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
     final c = PlayerPalette.color(seat);
     final (String status, Color fg, Color bg) = !player.connected
-        ? ('OFFLINE', t.flat ? const Color(0xFF8A5A00) : const Color(0xFFFFD27A), t.warn.withValues(alpha: 0.2))
+        ? (
+            'OFFLINE',
+            t.onLight ? const Color(0xFF8A5A00) : const Color(0xFFFFD27A),
+            t.warn.withValues(alpha: 0.2)
+          )
         : (player.ready
-            ? ('READY', t.flat ? t.success : const Color(0xFFB5F0CD), StatusColors.success.withValues(alpha: 0.2))
-            : ('NOT READY', t.flat ? FlatPalette.inkMuted : NeonPalette.textMuted, (t.flat ? FlatPalette.ink : Colors.white).withValues(alpha: 0.10)));
-    final ink = t.flat ? FlatPalette.ink : Colors.white;
+            ? (
+                'READY',
+                t.onLight ? t.success : const Color(0xFFB5F0CD),
+                StatusColors.success.withValues(alpha: 0.2)
+              )
+            : (
+                'NOT READY',
+                t.onLight ? FlatPalette.inkMuted : t.textMuted,
+                (t.onLight ? FlatPalette.ink : t.text)
+                    .withValues(alpha: 0.10)
+              ));
+    final ink = t.onLight ? FlatPalette.ink : t.text;
     final tags = [if (isMe) 'YOU', if (isHost) 'HOST'].join(' · ');
     return Semantics(
-      label: '${player.username}${isMe ? ', you' : ''}${isHost ? ', host' : ''}, ${status.toLowerCase()}',
+      label:
+          '${player.username}${isMe ? ', you' : ''}${isHost ? ', host' : ''}, ${status.toLowerCase()}',
       excludeSemantics: true,
       child: Container(
         height: 54,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: t.flat ? Colors.white : (isMe ? c.withValues(alpha: 0.14) : t.surface),
-          borderRadius: Radii.rLg,
-          border: Border.all(color: isMe ? c.withValues(alpha: 0.6) : (t.flat ? FlatPalette.stroke : Colors.white.withValues(alpha: 0.10)), width: 1.5),
-        ),
+        decoration: context.skin.surface(
+            tint: isMe ? c : null,
+            ring: isMe ? c.withValues(alpha: 0.7) : null,
+            radius: Radii.lg,
+            depth: 0.75),
         child: Row(children: [
-          Opacity(opacity: player.connected ? 1 : 0.5, child: PlayerBadge(index: seat, size: 26, initial: player.username.isEmpty ? '?' : player.username)),
+          Opacity(
+              opacity: player.connected ? 1 : 0.5,
+              child: PlayerBadge(
+                  index: seat,
+                  size: 26,
+                  initial: player.username.isEmpty ? '?' : player.username)),
           const SizedBox(width: 10),
+          // The name gives way to the YOU / HOST tag, never the other way round.
           Expanded(
-            child: Text.rich(
-              TextSpan(children: [
-                TextSpan(text: player.username),
-                if (tags.isNotEmpty) TextSpan(text: '  $tags', style: TextStyle(fontSize: 11, color: t.flat ? fillFor(c) : PlayerPalette.tintFor(c))),
-              ]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontFamily: Fonts.body, fontSize: 15, fontWeight: FontWeight.w900, color: ink),
-            ),
+            child: Row(children: [
+              Flexible(
+                child: Text(player.username,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontFamily: Fonts.body,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: ink)),
+              ),
+              if (tags.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(tags,
+                    style: TextStyle(
+                        fontFamily: Fonts.body,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: t.onLight ? fillFor(c) : PlayerPalette.tintFor(c))),
+              ],
+            ]),
           ),
-          if (isHost) ...[GameIcon(GameIcons.crown, size: 18, color: t.flat ? const Color(0xFF8A5A00) : Brand.gold), const SizedBox(width: 8)],
+          const SizedBox(width: 8),
+          if (isHost) ...[
+            GameIcon(GameIcons.crown,
+                size: 18, color: t.onLight ? const Color(0xFF8A5A00) : Brand.gold),
+            const SizedBox(width: 8)
+          ],
           AnimatedSwitcher(
             duration: Motion.of(context, Motion.normal),
             child: Container(
               key: ValueKey(status),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-              child: Text(status, style: TextStyle(fontFamily: Fonts.body, fontSize: 11, fontWeight: FontWeight.w900, color: fg)),
+              decoration: BoxDecoration(
+                  color: bg, borderRadius: BorderRadius.circular(8)),
+              // As wide as the widest status whatever it says, so nothing shifts.
+              child: IndexedStack(
+                alignment: Alignment.center,
+                index: const ['NOT READY', 'READY', 'OFFLINE'].indexOf(status),
+                children: [
+                  for (final label in const ['NOT READY', 'READY', 'OFFLINE'])
+                    Text(label,
+                        style: TextStyle(
+                            fontFamily: Fonts.body,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: fg)),
+              ]),
             ),
           ),
         ]),
@@ -394,7 +659,9 @@ class _EmptySeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
-    final line = t.flat ? FlatPalette.ink.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.22);
+    final line = t.onLight
+        ? FlatPalette.ink.withValues(alpha: 0.3)
+        : Colors.white.withValues(alpha: 0.22);
     return SizedBox(
       height: 54,
       child: CustomPaint(
@@ -402,9 +669,22 @@ class _EmptySeat extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
-            SizedBox(width: 26, height: 26, child: CustomPaint(painter: _Dashed(PlayerPalette.color(seat).withValues(alpha: 0.7), 6))),
+            SizedBox(
+                width: 26,
+                height: 26,
+                child: CustomPaint(
+                    painter: _Dashed(
+                        PlayerPalette.color(seat).withValues(alpha: 0.7), 6))),
             const SizedBox(width: 10),
-            Expanded(child: Text('Waiting for a player…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Fonts.body, fontSize: 14, fontWeight: FontWeight.w800, color: t.onBgMuted))),
+            Expanded(
+                child: Text('Waiting for a player…',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontFamily: Fonts.body,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: t.onBgMuted))),
           ]),
         ),
       ),
@@ -419,7 +699,9 @@ class _Dashed extends CustomPainter {
   const _Dashed(this.color, this.radius);
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(0.75), Radius.circular(radius)));
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75), Radius.circular(radius)));
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5

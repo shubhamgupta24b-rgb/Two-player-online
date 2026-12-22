@@ -2,10 +2,10 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../core/ui/components.dart';
 import 'package:flutter/services.dart';
-import '../../guess_person/widgets/gp_theme.dart';
 import '../shell/local_game_info.dart';
 import '../shell/ticking_play.dart';
 import 'solo_common.dart';
+import '../../../core/ads/rewarded_hint.dart';
 
 /// Makes a full valid 9x9 grid (random), then removes cells while the puzzle still has
 /// exactly one solution.
@@ -78,9 +78,15 @@ class SudokuMaker {
 /// Sudoku: fill the grid so every row, column and 3x3 box has 1-9. Three mistakes and it's
 /// over. Faster solves score more.
 class SudokuLogic extends SoloLogic {
+
+  /// True when this one-player game ended with its goal reached (puzzle solved, level
+  /// cleared, code cracked...). Endless score games never set it. Used for Online Wins.
+  @override
+  bool get soloGoalReached => solved;
   static const maxMistakes = 3;
   late final List<int> puzzle, solution, cells;
   int? selected;
+  final hintGate = HintGate();
   int mistakes = 0;
   int? wrongAt, wrongCell;
   bool notes = false;
@@ -93,8 +99,28 @@ class SudokuLogic extends SoloLogic {
     cells = List.of(p);
   }
 
-  bool get solved => [for (var i = 0; i < 81; i++) cells[i] == solution[i]].every((x) => x);
+  bool get solved =>
+      [for (var i = 0; i < 81; i++) cells[i] == solution[i]].every((x) => x);
   int remaining(int v) => 9 - cells.where((x) => x == v).length;
+
+  bool hint() {
+    if (over || solved) return false;
+    final empty = [
+      for (var i = 0; i < 81; i++)
+        if (cells[i] == 0) i,
+    ];
+    if (empty.isEmpty) return false;
+    final i = empty.first;
+    cells[i] = solution[i];
+    marks[i].clear();
+    selected = i;
+    if (solved) {
+      score = max(100, 2000 - now ~/ 1000 * 3 - mistakes * 200);
+      gameOver(1500);
+    }
+    notifyListeners();
+    return true;
+  }
 
   void select(int i) {
     if (over) return;
@@ -142,7 +168,7 @@ final sudokuInfo = LocalGameInfo(
   tagline: 'The classic number puzzle!',
   rules: const [
     'Fill the grid so every row, column and 3×3 box has the numbers 1 to 9 once.',
-    'Tap a square, then a number. ✏️ NOTES lets you pencil in ideas.',
+    'Tap a square, then a number. Notes (the pencil) lets you pencil in ideas.',
     '3 mistakes and the game is over. Solve it fast for more points!',
   ],
   scoreUnit: 'points',
@@ -153,83 +179,136 @@ final sudokuInfo = LocalGameInfo(
     create: () => SudokuLogic(),
     onFinished: onFinished,
     builder: (context, g) => SoloFrame(
-      title: g.over && g.solved ? '🎉 SOLVED!' : '📝 SUDOKU',
+      title: g.over && g.solved ? 'Solved!' : 'Sudoku',
       score: g.score,
-      extra: '❌ ${g.mistakes}/${SudokuLogic.maxMistakes} · ⏱ ${g.now ~/ 60000}:${(g.now ~/ 1000 % 60).toString().padLeft(2, '0')}',
-      child: Column(children: [
-        Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: _Grid(g: g)))),
-        const SizedBox(height: 10),
-        // Number pad in two rows (keys stay at least 48dp on small phones); NOTES is the last key.
-        for (final row in const [
-          [1, 2, 3, 4, 5],
-          [6, 7, 8, 9, 0],
-        ]) ...[
-          Row(children: [
-            for (final v in row)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: v == 0
-                      ? Semantics(
-                          button: true,
-                          toggled: g.notes,
-                          label: 'Notes',
-                          excludeSemantics: true,
-                          child: Material(
-                            color: g.notes ? Brand.gold : Colors.white,
-                            borderRadius: Radii.rMd,
-                            child: InkWell(
-                              borderRadius: Radii.rMd,
-                              onTap: () {
-                                haptic(HapticWeight.selection);
-                                g.toggleNotes();
-                              },
-                              child: SizedBox(
-                                height: 52,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    const Text('✏️', style: TextStyle(fontSize: 18)),
-                                    Text(g.notes ? 'NOTES ON' : 'NOTES', style: const TextStyle(color: Brand.ink, fontWeight: FontWeight.w900, fontSize: 10.5)),
-                                  ]),
+      extra:
+          '${g.now ~/ 60000}:${(g.now ~/ 1000 % 60).toString().padLeft(2, '0')}',
+      lives: SudokuLogic.maxMistakes - g.mistakes,
+      maxLives: SudokuLogic.maxMistakes,
+      child: Column(
+        children: [
+          RewardedHintButton(
+            gate: g.hintGate,
+            enabled: !g.over && !g.solved,
+            onHint: () => g.hint(),
+          ),
+          Expanded(
+            child: Center(
+              child: AspectRatio(aspectRatio: 1, child: _Grid(g: g)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Number pad in two rows (keys stay at least 48dp on small phones); NOTES is the last key.
+          for (final row in const [
+            [1, 2, 3, 4, 5],
+            [6, 7, 8, 9, 0],
+          ]) ...[
+            Row(
+              children: [
+                for (final v in row)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: v == 0
+                          ? Semantics(
+                              button: true,
+                              toggled: g.notes,
+                              label: 'Notes',
+                              excludeSemantics: true,
+                              child: Material(
+                                color: g.notes ? Brand.gold : Colors.white,
+                                borderRadius: Radii.rMd,
+                                child: InkWell(
+                                  borderRadius: Radii.rMd,
+                                  onTap: () {
+                                    haptic(HapticWeight.selection);
+                                    g.toggleNotes();
+                                  },
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const GameIcon(
+                                            GameIcons.pencil,
+                                            size: 20,
+                                            color: Brand.ink,
+                                          ),
+                                          Text(
+                                            g.notes ? 'NOTES ON' : 'NOTES',
+                                            style: const TextStyle(
+                                              fontFamily: Fonts.body,
+                                              color: Brand.ink,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Semantics(
+                              button: g.remaining(v) > 0,
+                              label: '$v, ${g.remaining(v)} left',
+                              excludeSemantics: true,
+                              child: Material(
+                                color: g.remaining(v) == 0
+                                    ? Colors.white10
+                                    : _key,
+                                borderRadius: Radii.rMd,
+                                elevation: 0,
+                                child: InkWell(
+                                  borderRadius: Radii.rMd,
+                                  onTap: g.remaining(v) == 0
+                                      ? null
+                                      : () {
+                                          haptic(HapticWeight.selection);
+                                          g.enter(v);
+                                        },
+                                  child: SizedBox(
+                                    height: 52,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '$v',
+                                            style: TextStyle(
+                                              color: g.remaining(v) == 0
+                                                  ? Colors.white24
+                                                  : Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 22,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${g.remaining(v)}',
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        )
-                      : Semantics(
-                          button: g.remaining(v) > 0,
-                          label: '$v, ${g.remaining(v)} left',
-                          excludeSemantics: true,
-                          child: Material(
-                            color: g.remaining(v) == 0 ? Colors.white10 : _key,
-                            borderRadius: Radii.rMd,
-                            elevation: g.remaining(v) == 0 ? 0 : 2,
-                            child: InkWell(
-                              borderRadius: Radii.rMd,
-                              onTap: g.remaining(v) == 0
-                                  ? null
-                                  : () {
-                                      haptic(HapticWeight.selection);
-                                      g.enter(v);
-                                    },
-                              child: SizedBox(
-                                height: 52,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                    Text('$v', style: TextStyle(color: g.remaining(v) == 0 ? Colors.white24 : Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
-                                    Text('${g.remaining(v)}', style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w700)),
-                                  ]),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-          ]),
-        ],      ]),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     ),
   ),
 );
@@ -246,61 +325,98 @@ class _Grid extends StatelessWidget {
     final selVal = sel == null ? 0 : g.cells[sel];
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: const Color(0xFF1A237E), borderRadius: BorderRadius.circular(12)),
-      child: LayoutBuilder(builder: (context, c) {
-        final cell = c.maxWidth / 9;
-        return Stack(children: [
-          for (var i = 0; i < 81; i++)
-            Positioned(
-              left: (i % 9) * cell,
-              top: (i ~/ 9) * cell,
-              width: cell,
-              height: cell,
-              child: GestureDetector(
-                onTap: () => g.select(i),
-                child: Builder(builder: (context) {
-                  final r = i ~/ 9, col = i % 9;
-                  final related = sel != null && (sel ~/ 9 == r || sel % 9 == col || (sel ~/ 27 == i ~/ 27 && sel % 9 ~/ 3 == col ~/ 3));
-                  final same = selVal != 0 && g.cells[i] == selVal;
-                  final wrong = g.wrongCell == i && g.wrongAt != null && g.now - g.wrongAt! < 700;
-                  final bg = i == sel
-                      ? const Color(0xFFFFE082)
-                      : wrong
-                          ? const Color(0xFFFFCDD2)
-                          : same
-                              ? const Color(0xFFC5CAE9)
-                              : related
-                                  ? const Color(0xFFE8EAF6)
-                                  : Colors.white;
-                  return Container(
-                    margin: EdgeInsets.only(
-                      right: col % 3 == 2 && col < 8 ? 2.5 : 0.5,
-                      bottom: r % 3 == 2 && r < 8 ? 2.5 : 0.5,
-                    ),
-                    color: bg,
-                    alignment: Alignment.center,
-                    child: g.cells[i] != 0
-                        ? Text('${g.cells[i]}',
-                            style: TextStyle(fontSize: cell * 0.55, fontWeight: g.puzzle[i] != 0 ? FontWeight.w900 : FontWeight.w700, color: g.puzzle[i] != 0 ? GpColors.ink : const Color(0xFF3949AB)))
-                        : g.marks[i].isEmpty
-                            ? null
-                            : Padding(
-                                padding: const EdgeInsets.all(1),
-                                child: GridView.count(
-                                  crossAxisCount: 3,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  children: [
-                                    for (var v = 1; v <= 9; v++)
-                                      Center(child: Text(g.marks[i].contains(v) ? '$v' : '', style: TextStyle(fontSize: cell * 0.2, color: Colors.black54, fontWeight: FontWeight.w700))),
-                                  ],
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A237E),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final cell = c.maxWidth / 9;
+          return Stack(
+            children: [
+              for (var i = 0; i < 81; i++)
+                Positioned(
+                  left: (i % 9) * cell,
+                  top: (i ~/ 9) * cell,
+                  width: cell,
+                  height: cell,
+                  child: GestureDetector(
+                    onTap: () => g.select(i),
+                    child: Builder(
+                      builder: (context) {
+                        final r = i ~/ 9, col = i % 9;
+                        final related =
+                            sel != null &&
+                            (sel ~/ 9 == r ||
+                                sel % 9 == col ||
+                                (sel ~/ 27 == i ~/ 27 &&
+                                    sel % 9 ~/ 3 == col ~/ 3));
+                        final same = selVal != 0 && g.cells[i] == selVal;
+                        final wrong =
+                            g.wrongCell == i &&
+                            g.wrongAt != null &&
+                            g.now - g.wrongAt! < 700;
+                        final bg = i == sel
+                            ? const Color(0xFFFFE082)
+                            : wrong
+                            ? const Color(0xFFFFCDD2)
+                            : same
+                            ? const Color(0xFFC5CAE9)
+                            : related
+                            ? const Color(0xFFE8EAF6)
+                            : Colors.white;
+                        return Container(
+                          margin: EdgeInsets.only(
+                            right: col % 3 == 2 && col < 8 ? 2.5 : 0.5,
+                            bottom: r % 3 == 2 && r < 8 ? 2.5 : 0.5,
+                          ),
+                          color: bg,
+                          alignment: Alignment.center,
+                          child: g.cells[i] != 0
+                              ? Text(
+                                  '${g.cells[i]}',
+                                  style: TextStyle(
+                                    fontSize: cell * 0.55,
+                                    fontWeight: g.puzzle[i] != 0
+                                        ? FontWeight.w900
+                                        : FontWeight.w700,
+                                    color: g.puzzle[i] != 0
+                                        ? const Color(0xFF1C1914)
+                                        : const Color(0xFF3949AB),
+                                  ),
+                                )
+                              : g.marks[i].isEmpty
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.all(1),
+                                  child: GridView.count(
+                                    crossAxisCount: 3,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    children: [
+                                      for (var v = 1; v <= 9; v++)
+                                        Center(
+                                          child: Text(
+                                            g.marks[i].contains(v) ? '$v' : '',
+                                            style: TextStyle(
+                                              fontSize: cell * 0.2,
+                                              color: Colors.black54,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                  );
-                }),
-              ),
-            ),
-        ]);
-      }),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

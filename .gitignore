@@ -8,3 +8,19 @@ mobile/build/
 *.jks
 *.keystore
 key.properties
+local.properties
+*.aab
+*.apk
+mobile/.flutter-plugins-dependencies
+mobile/windows/
+mobile/lib/screenshot_hillclimb.dart
+mobile/lib/screenshot_stickman.dart
+
+# Local credentials and generated audit output
+.env.*
+!.env.example
+google-services.json
+*.pem
+*.p12
+*.pfx
+/reports/audit/logs/

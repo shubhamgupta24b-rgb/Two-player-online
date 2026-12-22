@@ -7,7 +7,19 @@ export 'tokens.dart';
 /// change (scores, timers) use tabular figures.
 @immutable
 class GameType {
-  final TextStyle display, h1, h2, h3, score, scoreLarge, body, bodyStrong, bodySmall, label, micro, button, buttonSmall;
+  final TextStyle display,
+      h1,
+      h2,
+      h3,
+      score,
+      scoreLarge,
+      body,
+      bodyStrong,
+      bodySmall,
+      label,
+      micro,
+      button,
+      buttonSmall;
 
   // Older names, still used across the app.
   TextStyle get headline => h2;
@@ -34,19 +46,60 @@ class GameType {
 
   /// The scale in a given text, muted and label colour.
   factory GameType.of(Color text, Color muted, Color label) => GameType(
-        display: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 48, height: 1.0),
-        h1: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 38, height: 1.05),
-        h2: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 26, height: 1.1),
-        h3: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 20, height: 1.15),
-        score: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 28, height: 1.0, fontFeatures: _tabular),
-        scoreLarge: TextStyle(fontFamily: Fonts.display, color: text, fontSize: 64, height: 1.0, fontFeatures: _tabular),
-        body: TextStyle(fontFamily: Fonts.body, color: text, fontSize: 15, fontWeight: FontWeight.w800, height: 1.35),
-        bodyStrong: TextStyle(fontFamily: Fonts.body, color: text, fontSize: 15, fontWeight: FontWeight.w900, height: 1.3),
-        bodySmall: TextStyle(fontFamily: Fonts.body, color: muted, fontSize: 13, fontWeight: FontWeight.w700, height: 1.3),
-        label: TextStyle(fontFamily: Fonts.body, color: label, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 11 * 0.16),
-        micro: TextStyle(fontFamily: Fonts.body, color: text, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 0.6),
-        button: const TextStyle(fontFamily: Fonts.display, fontSize: 22, height: 1.0),
-        buttonSmall: const TextStyle(fontFamily: Fonts.body, fontSize: 15, fontWeight: FontWeight.w900),
+        display: TextStyle(
+            fontFamily: Fonts.display, color: text, fontSize: 48, height: 1.0),
+        h1: TextStyle(
+            fontFamily: Fonts.display, color: text, fontSize: 38, height: 1.05),
+        h2: TextStyle(
+            fontFamily: Fonts.display, color: text, fontSize: 26, height: 1.1),
+        h3: TextStyle(
+            fontFamily: Fonts.display, color: text, fontSize: 20, height: 1.15),
+        score: TextStyle(
+            fontFamily: Fonts.display,
+            color: text,
+            fontSize: 28,
+            height: 1.0,
+            fontFeatures: _tabular),
+        scoreLarge: TextStyle(
+            fontFamily: Fonts.display,
+            color: text,
+            fontSize: 64,
+            height: 1.0,
+            fontFeatures: _tabular),
+        body: TextStyle(
+            fontFamily: Fonts.body,
+            color: text,
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            height: 1.35),
+        bodyStrong: TextStyle(
+            fontFamily: Fonts.body,
+            color: text,
+            fontSize: 15,
+            fontWeight: FontWeight.w900,
+            height: 1.3),
+        bodySmall: TextStyle(
+            fontFamily: Fonts.body,
+            color: muted,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            height: 1.3),
+        label: TextStyle(
+            fontFamily: Fonts.body,
+            color: label,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 11 * 0.16),
+        micro: TextStyle(
+            fontFamily: Fonts.body,
+            color: text,
+            fontSize: 10,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.6),
+        button: const TextStyle(
+            fontFamily: Fonts.display, fontSize: 22, height: 1.0),
+        buttonSmall: const TextStyle(
+            fontFamily: Fonts.body, fontSize: 15, fontWeight: FontWeight.w900),
       );
 
   static GameType lerp(GameType a, GameType b, double t) {
@@ -77,6 +130,13 @@ class GameType {
 @immutable
 class GameTokens extends ThemeExtension<GameTokens> {
   final bool flat;
+
+  /// The light ("white") app look the player picked in Settings. Games never use it.
+  final bool light;
+
+  /// The accent (gold) when it is drawn as text or an icon straight on the background:
+  /// candy gold on the dark look, a deep gold on the light one so it stays readable.
+  final Color accentInk;
   final Color bgTop, bg, bgBottom;
   final Color surface, surfaceStrong, stroke, overlay, sheet;
   final Color card, cardRaised, sunken, strokeStrong, scrim;
@@ -90,6 +150,10 @@ class GameTokens extends ThemeExtension<GameTokens> {
   /// Text styles in [text], for card surfaces.
   final GameType cardStyles;
 
+  /// True on a light page (the flat app, or the light theme): pick colours that read on
+  /// white.
+  bool get onLight => flat || light;
+
   // Older names, still used across the app.
   Color get bgMid => bg;
   Color get glass => surface;
@@ -99,6 +163,8 @@ class GameTokens extends ThemeExtension<GameTokens> {
 
   const GameTokens({
     required this.flat,
+    this.light = false,
+    this.accentInk = Brand.gold,
     required this.bgTop,
     required this.bg,
     required this.bgBottom,
@@ -145,7 +211,8 @@ class GameTokens extends ThemeExtension<GameTokens> {
     cardRaised: NeonPalette.cardRaised,
     sunken: NeonPalette.sunken,
     strokeStrong: NeonPalette.strokeStrong,
-    scrim: const Color(0x9E060820), // rgba(6,8,32,0.62), as over the game in the Pause mockup
+    scrim: const Color(
+        0x9E060820), // rgba(6,8,32,0.62), as over the game in the Pause mockup
     onBg: NeonPalette.text,
     onBgMuted: NeonPalette.textMuted,
     text: NeonPalette.text,
@@ -161,8 +228,47 @@ class GameTokens extends ThemeExtension<GameTokens> {
     shadowSm: Shadows.small,
     shadowMd: Shadows.small,
     shadowLg: Shadows.large,
-    styles: GameType.of(NeonPalette.text, NeonPalette.textMuted, NeonPalette.label),
-    cardStyles: GameType.of(NeonPalette.text, NeonPalette.textMuted, NeonPalette.label),
+    styles:
+        GameType.of(NeonPalette.text, NeonPalette.textMuted, NeonPalette.label),
+    cardStyles:
+        GameType.of(NeonPalette.text, NeonPalette.textMuted, NeonPalette.label),
+  );
+
+  /// The light look: near-white pages, white cards, ink text; accents unchanged.
+  static final lightSet = GameTokens(
+    flat: false,
+    light: true,
+    accentInk: LightColors.accentInk,
+    bgTop: LightColors.bg,
+    bg: LightColors.bg,
+    bgBottom: LightColors.bg,
+    surface: const Color(0x0D000000),
+    surfaceStrong: const Color(0x17000000),
+    stroke: LightColors.stroke,
+    overlay: const Color(0xB81C1B19),
+    sheet: LightColors.surface,
+    card: LightColors.surface,
+    cardRaised: LightColors.surfaceHigh,
+    sunken: LightColors.surfaceDeep,
+    strokeStrong: LightColors.strokeStrong,
+    scrim: const Color(0x8C1C1B19),
+    onBg: LightColors.ink,
+    onBgMuted: LightColors.inkMuted,
+    text: LightColors.ink,
+    textMuted: LightColors.inkMuted,
+    label: LightColors.label,
+    gold: Brand.gold,
+    goldDeep: Brand.goldDeep,
+    onGold: Brand.onGold,
+    success: LightColors.success,
+    warn: StatusColors.warn,
+    danger: LightColors.danger,
+    info: StatusColors.info,
+    shadowSm: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))],
+    shadowMd: const [BoxShadow(color: Color(0x1A000000), blurRadius: 12, offset: Offset(0, 4))],
+    shadowLg: const [BoxShadow(color: Color(0x24000000), blurRadius: 28, offset: Offset(0, 10))],
+    styles: GameType.of(LightColors.ink, LightColors.inkMuted, LightColors.label),
+    cardStyles: GameType.of(LightColors.ink, LightColors.inkMuted, LightColors.label),
   );
 
   /// Flat app: sky background with ink text on it (white text on the spec's sky would fail
@@ -198,19 +304,24 @@ class GameTokens extends ThemeExtension<GameTokens> {
     shadowMd: const [BoxShadow(color: Color(0x38000000), offset: Offset(0, 4))],
     shadowLg: const [BoxShadow(color: Color(0x40000000), offset: Offset(0, 6))],
     styles: GameType.of(FlatPalette.ink, FlatPalette.ink, FlatPalette.ink),
-    cardStyles: GameType.of(FlatPalette.ink, FlatPalette.inkMuted, FlatPalette.label),
+    cardStyles:
+        GameType.of(FlatPalette.ink, FlatPalette.inkMuted, FlatPalette.label),
   );
 
   @override
-  GameTokens copyWith({bool? flat}) => flat == null ? this : (flat ? flatSet : neon);
+  GameTokens copyWith({bool? flat}) =>
+      flat == null ? this : (flat ? flatSet : neon);
 
   @override
   GameTokens lerp(covariant GameTokens? o, double t) {
     if (o == null) return this;
     Color c(Color a, Color b) => Color.lerp(a, b, t)!;
-    List<BoxShadow> s(List<BoxShadow> a, List<BoxShadow> b) => BoxShadow.lerpList(a, b, t) ?? b;
+    List<BoxShadow> s(List<BoxShadow> a, List<BoxShadow> b) =>
+        BoxShadow.lerpList(a, b, t) ?? b;
     return GameTokens(
       flat: t < 0.5 ? flat : o.flat,
+      light: t < 0.5 ? light : o.light,
+      accentInk: c(accentInk, o.accentInk),
       bgTop: c(bgTop, o.bgTop),
       bg: c(bg, o.bg),
       bgBottom: c(bgBottom, o.bgBottom),
@@ -247,10 +358,14 @@ class GameTokens extends ThemeExtension<GameTokens> {
 
 extension GameTokensX on BuildContext {
   /// The design tokens in effect here (night unless inside a flat-look subtree).
-  GameTokens get tokens => Theme.of(this).extension<GameTokens>() ?? GameTokens.neon;
+  GameTokens get tokens =>
+      Theme.of(this).extension<GameTokens>() ?? GameTokens.neon;
 
   /// Short alias of [tokens].
   GameTokens get tk => tokens;
+
+  /// The surfaces (cards, buttons, sheets) of the look in effect here.
+  SkinSet get skin => tokens.light ? SkinSet.light : SkinSet.dark;
 }
 
 /// Gives [child] the flat or night token set (e.g. a word game's play screen in the flat app).
@@ -263,6 +378,11 @@ class TokenScope extends StatelessWidget {
     final theme = Theme.of(context);
     final want = flat ? GameTokens.flatSet : GameTokens.neon;
     if (identical(theme.extension<GameTokens>(), want)) return child;
-    return Theme(data: theme.copyWith(extensions: [...theme.extensions.values.where((e) => e is! GameTokens), want]), child: child);
+    return Theme(
+        data: theme.copyWith(extensions: [
+          ...theme.extensions.values.where((e) => e is! GameTokens),
+          want
+        ]),
+        child: child);
   }
 }

@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../guess_person/models/gp_player.dart';
-import '../../guess_person/widgets/gp_theme.dart';
+import '../../../core/ui/components.dart';
+import '../shell/game_hud.dart' show MomentWatcher, keyMoment;
+import '../shell/local_game_shell.dart' show ResultScope;
 import '../party/party_widgets.dart';
 import '../shell/local_game_info.dart';
 import '../shell/local_game_logic.dart';
@@ -15,13 +17,24 @@ enum UcPhase { reveal, describe, vote, out, result, done }
 /// final two: +3 for them.
 class UndercoverLogic extends LocalGameLogic {
   static const pairs = [
-    ('Coffee', 'Tea'), ('Cricket', 'Football'), ('Samosa', 'Kachori'), ('Pizza', 'Burger'), ('Cat', 'Dog'), ('Train', 'Bus'), //
-    ('Mango', 'Banana'), ('Doctor', 'Nurse'), ('Instagram', 'Snapchat'), ('Netflix', 'YouTube'), ('Beach', 'Swimming Pool'), ('Lion', 'Tiger'), //
-    ('Diwali', 'Holi'), ('Biryani', 'Pulao'), ('Guitar', 'Violin'), ('Teacher', 'Principal'), ('Rain', 'Snow'), ('Shirt', 'T-shirt'), //
-    ('Pen', 'Pencil'), ('Moon', 'Sun'), ('Hotel', 'Hostel'), ('Phone', 'Tablet'), ('Chess', 'Ludo'), ('Ice cream', 'Kulfi'), //
-    ('Bike', 'Scooter'), ('Doctor Strange', 'Iron Man'), ('Shah Rukh Khan', 'Salman Khan'), ('Exam', 'Quiz'), ('Wedding', 'Birthday party'), ('Mountain', 'Hill'), //
-    ('Chai', 'Coffee'), ('Laptop', 'Computer'), ('Rose', 'Sunflower'), ('Airport', 'Railway station'), ('Gold', 'Silver'), ('Paneer', 'Tofu'), //
-    ('Whatsapp', 'Telegram'), ('Library', 'Bookshop'), ('Elephant', 'Rhino'), ('Pani puri', 'Bhel puri'),
+    ('Coffee', 'Tea'), ('Cricket', 'Football'), ('Samosa', 'Kachori'),
+    ('Pizza', 'Burger'), ('Cat', 'Dog'), ('Train', 'Bus'), //
+    ('Mango', 'Banana'), ('Doctor', 'Nurse'), ('Instagram', 'Snapchat'),
+    ('Netflix', 'YouTube'), ('Beach', 'Swimming Pool'), ('Lion', 'Tiger'), //
+    ('Diwali', 'Holi'), ('Biryani', 'Pulao'), ('Guitar', 'Violin'),
+    ('Teacher', 'Principal'), ('Rain', 'Snow'), ('Shirt', 'T-shirt'), //
+    ('Pen', 'Pencil'), ('Moon', 'Sun'), ('Hotel', 'Hostel'),
+    ('Phone', 'Tablet'), ('Chess', 'Ludo'), ('Ice cream', 'Kulfi'), //
+    ('Bike', 'Scooter'),
+    ('Doctor Strange', 'Iron Man'),
+    ('Shah Rukh Khan', 'Salman Khan'),
+    ('Exam', 'Quiz'),
+    ('Wedding', 'Birthday party'),
+    ('Mountain', 'Hill'), //
+    ('Chai', 'Coffee'), ('Laptop', 'Computer'), ('Rose', 'Sunflower'),
+    ('Airport', 'Railway station'), ('Gold', 'Silver'), ('Paneer', 'Tofu'), //
+    ('Whatsapp', 'Telegram'), ('Library', 'Bookshop'), ('Elephant', 'Rhino'),
+    ('Pani puri', 'Bhel puri'),
   ];
 
   final int players;
@@ -37,7 +50,8 @@ class UndercoverLogic extends LocalGameLogic {
   int lastOut = -1; // -1 after a tie
   bool undercoverWins = false;
 
-  UndercoverLogic({this.players = 3, Random? random}) : _rng = random ?? Random() {
+  UndercoverLogic({this.players = 3, Random? random})
+      : _rng = random ?? Random() {
     pair = _rng.nextInt(pairs.length);
     undercover = _rng.nextInt(players);
     swapped = _rng.nextBool();
@@ -45,14 +59,34 @@ class UndercoverLogic extends LocalGameLogic {
 
   String get townWord => swapped ? pairs[pair].$2 : pairs[pair].$1;
   String get undercoverWord => swapped ? pairs[pair].$1 : pairs[pair].$2;
-  String wordFor(int p) => p == undercover ? undercoverWord : townWord;
-  int get revealTurn => [for (var i = 0; i < players; i++) if (!seen.contains(i)) i].firstOrNull ?? 0;
-  int get votesIn => [for (final p in alive) if (votes[p] != null) p].length;
+  final List<String?> seatWords = [];
+  String? publicOutWord;
+  String wordFor(int p) {
+    if (publicOutWord != null && p == lastOut) return publicOutWord!;
+    if (p >= 0 && p < seatWords.length && seatWords[p] != null) {
+      return seatWords[p]!;
+    }
+    return p == undercover ? undercoverWord : townWord;
+  }
+
+  int get revealTurn =>
+      [
+        for (var i = 0; i < players; i++)
+          if (!seen.contains(i)) i
+      ].firstOrNull ??
+      0;
+  int get votesIn => [
+        for (final p in alive)
+          if (votes[p] != null) p
+      ].length;
 
   @override
   bool get finished => phase == UcPhase.done;
   @override
-  List<int> get scores => [for (var i = 0; i < players; i++) undercoverWins ? (i == undercover ? 3 : 0) : (i == undercover ? 0 : 1)];
+  List<int> get scores => [
+        for (var i = 0; i < players; i++)
+          undercoverWins ? (i == undercover ? 3 : 0) : (i == undercover ? 0 : 1)
+      ];
   @override
   void update(int elapsedMs) {}
 
@@ -80,7 +114,12 @@ class UndercoverLogic extends LocalGameLogic {
 
   void vote(int voter, int target) {
     if (forward('vote', [voter, target])) return;
-    if (phase != UcPhase.vote || voter == target || !alive.contains(voter) || !alive.contains(target)) return;
+    if (phase != UcPhase.vote ||
+        voter == target ||
+        !alive.contains(voter) ||
+        !alive.contains(target)) {
+      return;
+    }
     votes[voter] = target;
     if (votesIn == alive.length) {
       _out(voteWinner([for (final p in alive) votes[p]]));
@@ -138,13 +177,47 @@ final undercoverInfo = LocalGameInfo(
   online: RelaySpec<UndercoverLogic>(
     create: (n) => UndercoverLogic(players: n),
     save: (g) => {
-      'pair': g.pair, 'uc': g.undercover, 'swapped': g.swapped, 'phase': g.phase.index, 'seen': g.seen.toList(), //
-      'alive': g.alive.toList(), 'votes': g.votes, 'round': g.round, 'out': g.lastOut, 'ucWins': g.undercoverWins,
+      'pair': g.pair, 'uc': g.undercover, 'swapped': g.swapped,
+      'phase': g.phase.index, 'seen': g.seen.toList(), //
+      'alive': g.alive.toList(), 'votes': g.votes, 'round': g.round,
+      'out': g.lastOut, 'ucWins': g.undercoverWins,
     },
+    wire: (g) {
+      final open = g.phase.index >= UcPhase.result.index;
+      return {
+        if (open) 'pair': g.pair,
+        if (open) 'uc': g.undercover,
+        if (open) 'swapped': g.swapped,
+        if (g.phase == UcPhase.out && g.lastOut >= 0)
+          'outWord': g.wordFor(g.lastOut),
+        'phase': g.phase.index,
+        'seen': g.seen.toList(),
+        'alive': g.alive.toList(),
+        'votes': g.votes,
+        'round': g.round,
+        'out': g.lastOut,
+        'ucWins': g.undercoverWins,
+      };
+    },
+    views: (g) => [
+      for (var i = 0; i < g.players; i++)
+        {'word': g.wordFor(i), 'uc': i == g.undercover}
+    ],
     load: (g, s, me) {
-      g.pair = asInt(s['pair']);
-      g.undercover = asInt(s['uc']);
-      g.swapped = s['swapped'] == true;
+      if (s['pair'] != null) g.pair = asInt(s['pair']);
+      if (s['uc'] != null) g.undercover = asInt(s['uc']);
+      if (s['swapped'] != null) g.swapped = s['swapped'] == true;
+      final seat = s['_seat'];
+      if (seat is Map && s['uc'] == null) {
+        while (g.seatWords.length < g.players) {
+          g.seatWords.add(null);
+        }
+        if (me >= 0 && me < g.players) {
+          g.seatWords[me] = seat['word'] as String?;
+        }
+        g.undercover = seat['uc'] == true ? me : -1;
+      }
+      g.publicOutWord = s['outWord'] as String?;
       g.phase = UcPhase.values[asInt(s['phase'])];
       g.seen
         ..clear()
@@ -194,26 +267,75 @@ class _UcViewState extends State<_UcView> {
 
   @override
   Widget build(BuildContext context) {
+    final g = widget.g, players = widget.players;
+    ResultScope.of(context)?.subtitle = g.phase.index >= UcPhase.result.index
+        ? (g.undercoverWins ? 'The undercover wins' : 'The town wins')
+        : null;
+    return MomentWatcher<UcPhase>(
+      value: g.phase,
+      onChange: (fx, _, now) {
+        if (now == UcPhase.out && g.lastOut >= 0) {
+          keyMoment(fx, 'VOTED OUT',
+              sub: '${players[g.lastOut].name} was not undercover',
+              sound: 'lose',
+              color: Colors.white);
+        }
+        if (now == UcPhase.result) {
+          if (g.undercoverWins) {
+            keyMoment(fx, 'UNDERCOVER WINS!',
+                sub: '${players[g.undercover].name} survived',
+                sound: 'lose',
+                color: const Color(0xFFFF8E8B));
+          } else {
+            keyMoment(fx, 'CAUGHT!',
+                sub: '${players[g.undercover].name} was undercover',
+                sound: 'win',
+                confetti: true);
+          }
+        }
+      },
+      child: _phase(context),
+    );
+  }
+
+  Widget _phase(BuildContext context) {
     final g = widget.g, players = widget.players, me = widget.me;
-    final out = {for (var i = 0; i < players.length; i++) if (!g.alive.contains(i)) i};
-    Widget secret(int p) => PromptCard(header: 'YOUR SECRET WORD', text: g.wordFor(p), emoji: '🤫', footer: 'Someone has a slightly different word. It might be you!');
+    final t = context.tk;
+    final out = {
+      for (var i = 0; i < players.length; i++)
+        if (!g.alive.contains(i)) i
+    };
+    Widget secret(int p) => PromptCard(
+        header: 'Your secret word',
+        text: g.wordFor(p),
+        icon: GameIcons.lock,
+        footer: 'Someone has a slightly different word. It might be you!');
 
     switch (g.phase) {
       case UcPhase.reveal:
         if (me != null) {
           final ready = g.seen.contains(me);
           return PartyFrame(
-            title: 'YOUR WORD',
-            subtitle: ready ? 'Waiting for the others (${g.seen.length}/${players.length})' : 'Remember it, then tap READY',
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(child: Center(child: SingleChildScrollView(child: secret(me)))),
-              GpButton(ready ? 'READY ✓' : "I'M READY", onPressed: ready ? null : () => g.seenCard(me)),
-            ]),
+            title: 'Undercover',
+            subtitle: ready
+                ? 'Waiting for the others (${g.seen.length}/${players.length})'
+                : 'Remember it, then tap Ready',
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                      child: Center(
+                          child: SingleChildScrollView(child: secret(me)))),
+                  GoldButton(ready ? 'Ready' : "I'm ready",
+                      icon: ready ? GameIcons.check : null,
+                      height: 58,
+                      onPressed: ready ? null : () => g.seenCard(me)),
+                ]),
           );
         }
         final p = g.revealTurn;
         return PartyFrame(
-          title: 'SECRET WORDS',
+          title: 'Undercover',
           subtitle: '${g.seen.length} of ${players.length} have looked',
           child: PassAndReveal(
             player: players[p],
@@ -227,77 +349,261 @@ class _UcViewState extends State<_UcView> {
           ),
         );
       case UcPhase.describe:
+        final order = [
+          for (var i = 0; i < players.length; i++)
+            if (g.alive.contains(i)) i
+        ];
         return PartyFrame(
-          title: 'ROUND ${g.round}: GIVE A CLUE',
-          subtitle: 'In order, each player says ONE word about their secret word.',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          title: 'Undercover',
+          subtitle: 'Round ${g.round}: give a clue',
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const TurnBanner(
+                text: 'One word each',
+                sub: 'In order, say one word about your secret word',
+                color: Brand.gold,
+                kind: TurnBannerKind.info,
+                icon: GameIcons.speech,
+                compact: true),
+            const SizedBox(height: 12),
             Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  child: PlayerPicker(players: players, disabled: out, notes: {for (final i in out) i: 'OUT'}),
-                ),
-              ),
+              child: ListView(children: [
+                for (var k = 0; k < order.length; k++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _ClueRow(
+                        order: k + 1,
+                        player: players[order[k]],
+                        seat: PlayerPalette.indexOf(players[order[k]].color) ??
+                            order[k]),
+                  ),
+                for (final i in out)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Opacity(
+                          opacity: 0.45,
+                          child: _ClueRow(
+                              order: 0,
+                              player: players[i],
+                              seat: PlayerPalette.indexOf(players[i].color) ??
+                                  i))),
+              ]),
             ),
-            if (me != null) Text('Your word: ${g.wordFor(me)}', textAlign: TextAlign.center, style: const TextStyle(color: GpColors.muted, fontWeight: FontWeight.w800)),
+            if (me != null)
+              Text('Your word: ${g.wordFor(me)}',
+                  textAlign: TextAlign.center,
+                  style: t.styles.bodyStrong.copyWith(color: t.onBgMuted)),
             const SizedBox(height: 8),
-            GpButton('EVERYONE GAVE A CLUE · VOTE', icon: Icons.how_to_vote_rounded, onPressed: g.startVote),
+            GoldButton('Everyone gave a clue: vote',
+                icon: GameIcons.people,
+                height: 58,
+                fontSize: 19,
+                onPressed: g.startVote),
           ]),
         );
       case UcPhase.vote:
         if (me != null) {
           final canVote = g.alive.contains(me);
           return PartyFrame(
-            title: 'WHO IS UNDERCOVER?',
-            subtitle: canVote ? 'Your vote · ${g.votesIn}/${g.alive.length} voted' : "You're out: watch the others vote",
+            title: 'Who is undercover?',
+            subtitle: canVote
+                ? 'Your vote · ${g.votesIn}/${g.alive.length} voted'
+                : "You're out: watch the others vote",
             child: Center(
               child: SingleChildScrollView(
-                child: PlayerPicker(players: players, disabled: {...out, me}, highlight: g.votes[me], onPick: canVote ? (i) => g.vote(me, i) : null),
+                child: PlayerPicker(
+                    players: players,
+                    disabled: {...out, me},
+                    highlight: g.votes[me],
+                    onPick: canVote ? (i) => g.vote(me, i) : null),
               ),
             ),
           );
         }
         return PartyFrame(
-          title: 'WHO IS UNDERCOVER?',
-          subtitle: 'Agree together, then tap the player to vote out.',
-          child: Center(child: SingleChildScrollView(child: PlayerPicker(players: players, disabled: out, onPick: g.accuse))),
+          title: 'Who is undercover?',
+          subtitle: 'Agree, then tap who to vote out',
+          child: Center(
+              child: SingleChildScrollView(
+                  child: PlayerPicker(
+                      players: players,
+                      disabled: out,
+                      onPick: g.accuse,
+                      notes: {for (final i in out) i: 'OUT'}))),
         );
       case UcPhase.out:
         return PartyFrame(
-          title: 'VOTED OUT',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          title: 'Voted out',
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
                   child: g.lastOut < 0
-                      ? const PromptCard(header: 'TIE VOTE', text: 'Nobody is out', emoji: '🤝', footer: 'Give another clue and vote again.')
-                      : PromptCard(header: '${players[g.lastOut].name.toUpperCase()} IS OUT', text: 'Not undercover!', emoji: '😇', footer: 'The undercover is still among you…', color: players[g.lastOut].color),
+                      ? const PromptCard(
+                          header: 'Tie vote',
+                          text: 'Nobody is out',
+                          icon: GameIcons.people,
+                          footer: 'Give another clue and vote again.')
+                      : _FlipReveal(
+                          front: PromptCard(
+                              header: '${players[g.lastOut].name} is out',
+                              text: '…',
+                              icon: GameIcons.mask,
+                              color: players[g.lastOut].color),
+                          back: PromptCard(
+                              header: '${players[g.lastOut].name} is out',
+                              text: g.wordFor(g.lastOut),
+                              icon: GameIcons.check,
+                              footer:
+                                  'Not undercover! The undercover is still among you…',
+                              color: players[g.lastOut].color),
+                        ),
                 ),
               ),
             ),
-            GpButton('NEXT ROUND', icon: Icons.arrow_forward_rounded, onPressed: g.nextRound),
+            GoldButton('Next round',
+                icon: GameIcons.forward, height: 58, onPressed: g.nextRound),
           ]),
         );
       case UcPhase.result:
       case UcPhase.done:
         final uc = players[g.undercover];
         return PartyFrame(
-          title: g.undercoverWins ? 'UNDERCOVER WINS' : 'TOWN WINS',
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          title: g.undercoverWins ? 'Undercover wins' : 'Town wins',
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
                   child: Column(children: [
-                    Text(g.undercoverWins ? '😈 ${uc.name} survived to the end!' : '✅ ${uc.name} was caught!',
-                        textAlign: TextAlign.center, style: TextStyle(color: g.undercoverWins ? GpColors.no : GpColors.yes, fontWeight: FontWeight.w900, fontSize: 22)),
+                    TurnBanner(
+                      text: g.undercoverWins
+                          ? '${uc.name} survived!'
+                          : '${uc.name} was caught!',
+                      sub: g.undercoverWins
+                          ? 'The undercover made it to the end'
+                          : 'The town found the undercover',
+                      color: uc.color,
+                      kind: g.undercoverWins
+                          ? TurnBannerKind.miss
+                          : TurnBannerKind.success,
+                      icon: GameIcons.mask,
+                    ),
                     const SizedBox(height: 14),
-                    PromptCard(header: 'UNDERCOVER: ${uc.name.toUpperCase()}', text: '${g.undercoverWord} vs ${g.townWord}', emoji: '🎭', footer: 'Undercover word vs everyone else', color: uc.color),
+                    // The two words side by side.
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                              child: PromptCard(
+                                  header: 'Undercover',
+                                  text: g.undercoverWord,
+                                  icon: GameIcons.mask,
+                                  color: uc.color,
+                                  dark: true)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: PromptCard(
+                                  header: 'Everyone else',
+                                  text: g.townWord,
+                                  icon: GameIcons.people)),
+                        ]),
                   ]),
                 ),
               ),
             ),
-            GpButton('SEE SCORES', icon: Icons.emoji_events_rounded, onPressed: g.finish),
+            GoldButton('See scores',
+                icon: GameIcons.trophy, height: 58, onPressed: g.finish),
           ]),
         );
     }
   }
+}
+
+/// A player's turn to give a clue: order number, badge, name and a speech bubble.
+class _ClueRow extends StatelessWidget {
+  final int order; // 0: out
+  final GpPlayer player;
+  final int seat;
+  const _ClueRow(
+      {required this.order, required this.player, required this.seat});
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tk;
+    return Container(
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+          color: t.flat ? Colors.white : t.surface,
+          borderRadius: Radii.rLg,
+          border: Border.all(color: t.flat ? FlatPalette.stroke : t.stroke)),
+      child: Row(children: [
+        SizedBox(
+            width: 22,
+            child: Text(order == 0 ? '' : '$order',
+                style: TextStyle(
+                    fontFamily: Fonts.display,
+                    fontSize: 18,
+                    color: t.flat ? FlatPalette.ink : Brand.gold))),
+        PlayerBadge(
+            index: seat, size: 24, color: player.color, initial: player.name),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontFamily: Fonts.body,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: t.flat ? FlatPalette.ink : Colors.white))),
+        if (order == 0)
+          Text('OUT', style: t.styles.label)
+        else
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+                color: player.color.withValues(alpha: 0.2),
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(12),
+                    topRight: Radius.circular(12),
+                    bottomLeft: Radius.circular(12),
+                    bottomRight: Radius.circular(3))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              GameIcon(GameIcons.speech,
+                  size: 14,
+                  color:
+                      t.flat ? fillFor(player.color) : nameColor(player.color)),
+              const SizedBox(width: 4),
+              Text('one word',
+                  style: TextStyle(
+                      fontFamily: Fonts.body,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: t.flat ? FlatPalette.ink : kIdleInk)),
+            ]),
+          ),
+      ]),
+    );
+  }
+}
+
+/// A card that flips once from [front] to [back] when it appears.
+class _FlipReveal extends StatelessWidget {
+  final Widget front, back;
+  const _FlipReveal({required this.front, required this.back});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: Motion.reduced(context) ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 900),
+        curve: const Interval(0.35, 1, curve: Curves.easeInOutCubic),
+        builder: (_, v, __) {
+          final showBack = v >= 0.5;
+          return Opacity(
+            opacity: (2 * v - 1).abs(),
+            child: showBack ? back : front,
+          );
+        },
+      );
 }

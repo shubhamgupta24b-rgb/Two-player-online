@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../../core/ui/components.dart';
 import 'package:flutter/services.dart';
 import '../shell/local_game_info.dart';
 import '../shell/ticking_play.dart';
@@ -33,10 +34,14 @@ class WhackLogic extends SoloLogic {
     if (now >= durationMs) return gameOver(600);
     up.removeWhere((p) => now >= p.until);
     if (now >= _nextPop) {
-      final free = [for (var h = 0; h < holes; h++) if (!up.any((p) => p.hole == h)) h];
+      final free = [
+        for (var h = 0; h < holes; h++)
+          if (!up.any((p) => p.hole == h)) h
+      ];
       if (free.isNotEmpty) {
         final r = _rng.nextDouble();
-        final kind = r < 0.12 ? Popper.bomb : (r < 0.22 ? Popper.golden : Popper.mole);
+        final kind =
+            r < 0.12 ? Popper.bomb : (r < 0.22 ? Popper.golden : Popper.mole);
         final life = (1100 - now * 0.02).round().clamp(550, 1100);
         up.add(Pop(free[_rng.nextInt(free.length)], kind, now + life));
       }
@@ -75,7 +80,7 @@ final whackInfo = LocalGameInfo(
   tagline: 'Bonk the moles, skip the bombs!',
   rules: const [
     'Moles pop out of the holes. Tap them before they hide!',
-    '🐹 +1 · 🌟 golden mole +3 · 💣 bomb −5.',
+    'Mole +1 · golden mole +3 · bomb -5.',
     '30 seconds, and they get faster. How many can you bonk?',
   ],
   scoreUnit: 'points',
@@ -86,19 +91,21 @@ final whackInfo = LocalGameInfo(
     create: () => WhackLogic(),
     onFinished: onFinished,
     builder: (context, g) => SoloFrame(
-      title: '🔨 WHACK-A-MOLE',
+      title: 'Whack-a-Mole',
       score: g.score,
-      extra: '⏱${(g.msLeft / 1000).ceil()}s',
+      extra: '${(g.msLeft / 1000).ceil()}s',
       child: Center(
         child: AspectRatio(
           aspectRatio: 1,
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF8BC34A), Color(0xFF5E9A2E)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              gradient: const LinearGradient(
+                  colors: [Color(0xFF8BC34A), Color(0xFF5E9A2E)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFF4E7D24), width: 3),
-              boxShadow: const [BoxShadow(color: Colors.black45, offset: Offset(0, 6), blurRadius: 6)],
             ),
             child: GridView.count(
               crossAxisCount: 3,
@@ -115,18 +122,34 @@ final whackInfo = LocalGameInfo(
                         // A dirt pit: dark in the middle, a lighter rim of earth around it.
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [Color(0xFF1E120D), Color(0xFF3B2519), Color(0xFF6D4A33)], stops: [0.45, 0.8, 1]),
-                          boxShadow: [BoxShadow(color: Color(0x66000000), offset: Offset(0, 3), blurRadius: 2)],
+                          color: Color(0xFF3B2519),
                         ),
                         alignment: Alignment.center,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 120),
-                          transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                          transitionBuilder: (child, a) =>
+                              ScaleTransition(scale: a, child: child),
                           child: pop == null
                               ? const SizedBox.shrink(key: ValueKey('empty'))
                               : FittedBox(
                                   key: ValueKey('${pop.until}'),
-                                  child: Text(switch (pop.kind) { Popper.mole => '🐹', Popper.golden => '🌟', Popper.bomb => '💣' }, style: const TextStyle(fontSize: 56)),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(6),
+                                    child: Container(
+                                      decoration: pop.kind == Popper.golden
+                                          ? const BoxDecoration(
+                                              shape: BoxShape.circle)
+                                          : null,
+                                      child: GameIcon(
+                                          switch (pop.kind) {
+                                            Popper.mole => GameIcons.mole,
+                                            Popper.golden =>
+                                              GameIcons.goldenMole,
+                                            Popper.bomb => GameIcons.bomb
+                                          },
+                                          size: 64),
+                                    ),
+                                  ),
                                 ),
                         ),
                       ),

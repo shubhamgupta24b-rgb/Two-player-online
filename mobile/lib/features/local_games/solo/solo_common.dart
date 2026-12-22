@@ -28,6 +28,12 @@ abstract class SoloLogic extends LocalGameLogic {
   @protected
   void step(int now) {}
 
+  /// Takes back a [gameOver]: the game carries on (Fruit Merge's "continue" after an ad).
+  @protected
+  void cancelGameOver() {
+    _endAt = null;
+  }
+
   /// Ends the game; the score screen follows after [pauseMs].
   @protected
   void gameOver([int pauseMs = 1200]) {
@@ -42,9 +48,19 @@ abstract class SoloLogic extends LocalGameLogic {
 class SoloFrame extends StatefulWidget {
   final String title;
   final int score;
-  final String? extra; // e.g. "⏱ 42s"
+  final String? extra; // e.g. "42s"
+  final int? lives; // hearts left, drawn as icons next to the score
+  final int maxLives;
   final Widget child;
-  const SoloFrame({super.key, required this.title, required this.score, this.extra, required this.child});
+  const SoloFrame({
+    super.key,
+    required this.title,
+    required this.score,
+    this.extra,
+    this.lives,
+    this.maxLives = 3,
+    required this.child,
+  });
 
   @override
   State<SoloFrame> createState() => _SoloFrameState();
@@ -59,9 +75,11 @@ class _SoloFrameState extends State<SoloFrame> {
     if (_best != null) return;
     final id = GameTheme.idOf(context);
     if (id == null) return;
-    Records.all().then((r) {
-      if (mounted) setState(() => _best = r[id]?.best ?? 0);
-    }).catchError((_) {});
+    Records.all()
+        .then((r) {
+          if (mounted) setState(() => _best = r[id]?.best ?? 0);
+        })
+        .catchError((_) {});
   }
 
   @override
@@ -71,48 +89,122 @@ class _SoloFrameState extends State<SoloFrame> {
     final beaten = best != null && best > 0 && widget.score > best;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s, Space.xs, Space.s, Space.m),
-      child: Column(children: [
-        GameTopBar(
-          title: widget.title,
-          subtitle: widget.extra,
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (best != null && best > 0)
-              Padding(
-                padding: const EdgeInsets.only(right: Space.s),
-                child: AnimatedSwitcher(
-                  duration: Motion.of(context, Motion.normal),
-                  child: beaten
-                      ? Container(
-                          key: const ValueKey('new'),
-                          padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 4),
-                          decoration: BoxDecoration(color: Brand.gold, borderRadius: Radii.rMd),
-                          child: const Text('🏆 NEW BEST', style: TextStyle(color: Brand.ink, fontWeight: FontWeight.w900, fontSize: 11.5)),
-                        )
-                      : Column(key: const ValueKey('best'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text('BEST', style: t.styles.label.copyWith(fontSize: 10, color: t.flat ? t.textMuted : t.onBgMuted)),
-                          Text('$best', style: t.styles.score.copyWith(fontSize: 14, color: t.flat ? t.text : t.onBg)),
-                        ]),
-                ),
-              ),
-            Semantics(
+      child: Column(
+        children: [
+          GameTopBar(
+            title: widget.title,
+            subtitle: widget.extra,
+            leading: Semantics(
               label: 'Score ${widget.score}',
               excludeSemantics: true,
               child: TweenAnimationBuilder<double>(
                 key: ValueKey(widget.score),
                 tween: Tween(begin: Motion.reduced(context) ? 1 : 1.25, end: 1),
                 duration: Motion.of(context, Motion.normal),
-                builder: (_, s, child) => Transform.scale(scale: s, child: child),
+                builder: (_, s, child) =>
+                    Transform.scale(scale: s, child: child),
                 child: ScorePill('${widget.score}'),
               ),
             ),
-          ]),
-        ),
-        const SizedBox(height: Space.s),
-        Expanded(child: RepaintBoundary(child: widget.child)),
-      ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.lives != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: Space.s),
+                    child: Semantics(
+                      label: '${widget.lives} of ${widget.maxLives} lives',
+                      excludeSemantics: true,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var h = 0; h < widget.maxLives; h++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 1,
+                              ),
+                              child: GameIcon(
+                                h < widget.lives!
+                                    ? GameIcons.heart
+                                    : GameIcons.heartEmpty,
+                                size: 16,
+                                color: const Color(0xFFFF5B6E),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (best != null && best > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(right: Space.s),
+                    child: AnimatedSwitcher(
+                      duration: Motion.of(context, Motion.normal),
+                      child: beaten
+                          ? Container(
+                              key: const ValueKey('new'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.s,
+                                vertical: 4,
+                              ),
+                              decoration: const BoxDecoration(
+                                color: Brand.gold,
+                                borderRadius: Radii.rMd,
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  GameIcon(
+                                    GameIcons.trophy,
+                                    size: 14,
+                                    color: Brand.ink,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'NEW BEST',
+                                    style: TextStyle(
+                                      fontFamily: Fonts.display,
+                                      color: Brand.ink,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              key: const ValueKey('best'),
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'BEST',
+                                  style: t.styles.label.copyWith(
+                                    fontSize: 10,
+                                    color: t.flat ? t.textMuted : t.onBgMuted,
+                                  ),
+                                ),
+                                Text(
+                                  '$best',
+                                  style: t.styles.score.copyWith(
+                                    fontSize: 14,
+                                    color: t.flat ? t.text : t.onBg,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s),
+          Expanded(child: RepaintBoundary(child: widget.child)),
+        ],
+      ),
     );
   }
 }
+
 /// Swipe direction from a fling: 0 up, 1 right, 2 down, 3 left (or null if too small).
 int? swipeDir(Offset v, {double minSpeed = 120}) {
   if (v.distance < minSpeed) return null;

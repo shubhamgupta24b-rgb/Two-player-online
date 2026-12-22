@@ -17,4 +17,6 @@ async function upsertUser({ userId, username, avatar }) {
   if (!User) return;
   await User.updateOne({ _id: userId }, { $setOnInsert: { username, avatar } }, { upsert: true });
 }
-module.exports = { connectDb, upsertUser };
+// The connected mongoose, or null when MONGO_URI isn't set.
+const getMongoose = () => (User ? require('mongoose') : null);
+module.exports = { connectDb, upsertUser, getMongoose };

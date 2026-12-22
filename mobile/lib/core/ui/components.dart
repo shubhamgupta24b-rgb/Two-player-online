@@ -3,7 +3,10 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../audio/game_audio.dart';
+import '../coins/coin_wallet.dart';
+import '../debug/demo_data.dart';
 import '../settings/app_settings.dart';
+import 'app_flavor.dart' show flatStyle;
 import 'app_theme_ext.dart';
 import 'debug_gallery.dart';
 import 'game_kit.dart';
@@ -28,7 +31,14 @@ class AppButton extends StatefulWidget {
   final Color? color;
   final Color? textColor;
   final bool compact;
-  const AppButton(this.label, {super.key, this.icon, this.onPressed, this.variant = ButtonVariant.primary, this.color, this.textColor, this.compact = false});
+  const AppButton(this.label,
+      {super.key,
+      this.icon,
+      this.onPressed,
+      this.variant = ButtonVariant.primary,
+      this.color,
+      this.textColor,
+      this.compact = false});
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -43,62 +53,84 @@ class _AppButtonState extends State<AppButton> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tk;
     final enabled = widget.onPressed != null;
-    final (Color bg, Color fg, Color? edge) = switch (widget.variant) {
-      ButtonVariant.primary => () {
-          final c = widget.color ?? t.accent;
-          final fill = widget.color == null || contrast(widget.textColor ?? onColor(c), c) >= 4.5 ? c : fillFor(c);
-          return (fill, widget.textColor ?? onColor(fill), Color.lerp(fill, Colors.black, 0.42));
-        }(),
-      ButtonVariant.danger => (fillFor(t.danger), Colors.white, Color.lerp(fillFor(t.danger), Colors.black, 0.42)),
-      ButtonVariant.secondary => (t.flat ? t.card : t.glassStrong, t.flat ? t.text : t.onBg, t.flat ? t.strokeStrong : null),
-      ButtonVariant.ghost => (Colors.transparent, t.onBg, null),
-    };
     final height = widget.compact ? kTouchTarget : 54.0;
-    final radius = BorderRadius.circular(height / 2);
     final sink = _down && enabled;
     final duration = Motion.of(context, Motion.fast);
+    final (Decoration deco, Color fg) = switch (widget.variant) {
+      ButtonVariant.primary => (
+          context.skin.primary(
+              enabled: enabled,
+              pressed: sink,
+              color: widget.color,
+              radius: height / 2),
+          widget.textColor != null && enabled
+              ? widget.textColor!
+              : context.skin.primaryInk(enabled: enabled, color: widget.color)
+        ),
+      ButtonVariant.danger => (
+          context.skin.secondary(SkinButton.danger,
+              pressed: sink, radius: height / 2, enabled: enabled),
+          context.skin.secondaryInk(SkinButton.danger, enabled: enabled)
+        ),
+      ButtonVariant.secondary => (
+          context.skin.secondary(SkinButton.soft,
+              pressed: sink, radius: height / 2, enabled: enabled),
+          context.skin.secondaryInk(SkinButton.soft, enabled: enabled)
+        ),
+      ButtonVariant.ghost => (
+          context.skin.secondary(SkinButton.outline,
+              pressed: sink, radius: height / 2, enabled: enabled),
+          context.skin.secondaryInk(SkinButton.outline, enabled: enabled)
+        ),
+    };
     return Semantics(
       button: true,
       enabled: enabled,
       label: widget.label,
       excludeSemantics: true,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => _set(true) : null,
-          onTapUp: enabled ? (_) => _set(false) : null,
-          onTapCancel: () => _set(false),
-          onTap: enabled
-              ? () {
-                  haptic(HapticWeight.selection);
-                  GameAudio.sfx('tap');
-                  widget.onPressed!();
-                }
-              : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _set(true) : null,
+        onTapUp: enabled ? (_) => _set(false) : null,
+        onTapCancel: () => _set(false),
+        onTap: enabled
+            ? () {
+                haptic(HapticWeight.selection);
+                GameAudio.sfx('tap');
+                widget.onPressed!();
+              }
+            : null,
+        child: AnimatedScale(
+          scale: sink ? Skin.pressScale : 1,
+          duration: duration,
+          curve: Motion.standard,
           child: AnimatedContainer(
             duration: duration,
             curve: Motion.standard,
             constraints: BoxConstraints(minHeight: height),
-            transform: Matrix4.translationValues(0, sink ? 3 : 0, 0),
-            padding: EdgeInsets.symmetric(horizontal: widget.compact ? Space.l : Space.xl, vertical: Space.s),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: radius,
-              border: widget.variant == ButtonVariant.ghost
-                  ? Border.all(color: t.flat ? Colors.white : t.strokeStrong, width: 2)
-                  : (widget.variant == ButtonVariant.secondary && !t.flat ? Border.all(color: t.stroke) : null),
-              boxShadow: edge == null || sink || !enabled ? null : [BoxShadow(color: edge, offset: const Offset(0, 4))],
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-              if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: widget.compact ? 20 : 22), const SizedBox(width: Space.s)],
-              Flexible(
-                child: Text(widget.label,
-                    textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.styles.button.copyWith(color: fg, fontSize: widget.compact ? 14.5 : 16.5)),
-              ),
-            ]),
+            padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? Space.l : Space.xl,
+                vertical: Space.s),
+            decoration: deco,
+            child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (widget.icon != null) ...[
+                    Icon(widget.icon,
+                        color: fg, size: widget.compact ? 20 : 22),
+                    const SizedBox(width: Space.s)
+                  ],
+                  Flexible(
+                    child: Text(widget.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tk.styles.button.copyWith(
+                            color: fg, fontSize: widget.compact ? 14.5 : 16.5)),
+                  ),
+                ]),
           ),
         ),
       ),
@@ -113,34 +145,48 @@ class AppIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Color? color;
   final double size;
-  const AppIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.color, this.size = 44});
+  const AppIconButton(
+      {super.key,
+      required this.icon,
+      required this.tooltip,
+      required this.onPressed,
+      this.color,
+      this.size = 44});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
     final fill = color ?? (t.flat ? Colors.white : t.glassStrong);
-    final fg = color != null ? onColor(color!) : (t.flat ? FlatPalette.board : t.onBg);
+    final fg =
+        color != null ? onColor(color!) : (t.flat ? FlatPalette.board : t.onBg);
+    // Same press feedback as every other button (a small squash), and the whole 48 dp box
+    // takes the tap even when the circle is drawn smaller.
     return Tooltip(
       message: tooltip,
       child: Semantics(
         button: true,
+        enabled: onPressed != null,
         label: tooltip,
-        child: SizedBox(
-          width: math.max(size, kTouchTarget),
-          height: math.max(size, kTouchTarget),
-          child: Center(
-            child: Material(
-              color: fill,
-              shape: CircleBorder(side: BorderSide(color: t.flat ? FlatPalette.tileShade : t.stroke, width: t.flat ? 2 : 1)),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onPressed == null
-                    ? null
-                    : () {
-                        haptic(HapticWeight.selection);
-                        onPressed!();
-                      },
-                child: SizedBox(width: size, height: size, child: Icon(icon, color: fg, size: size * 0.56)),
+        excludeSemantics: true,
+        child: Squash(
+          enabled: onPressed != null,
+          onTap: onPressed == null
+              ? null
+              : () {
+                  haptic(HapticWeight.selection);
+                  onPressed!();
+                },
+          builder: (down) => SizedBox(
+            width: math.max(size, kTouchTarget),
+            height: math.max(size, kTouchTarget),
+            child: Center(
+              child: Container(
+                width: size,
+                height: size,
+                decoration: color != null
+                    ? BoxDecoration(color: fill, shape: BoxShape.circle)
+                    : context.skin.round(pressed: down),
+                child: Icon(icon, color: fg, size: size * 0.56),
               ),
             ),
           ),
@@ -158,14 +204,22 @@ class AppChip extends StatelessWidget {
   final Color? color;
   final String? semanticLabel;
   final bool round; // a circle for a single digit
-  const AppChip({super.key, required this.label, required this.selected, this.onTap, this.color, this.semanticLabel, this.round = false});
+  const AppChip(
+      {super.key,
+      required this.label,
+      required this.selected,
+      this.onTap,
+      this.color,
+      this.semanticLabel,
+      this.round = false});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
     final c = color ?? t.accent;
-    final fill = selected ? (color == null ? c : fillFor(c)) : (t.flat ? Colors.white : t.glass);
-    final fg = selected ? onColor(fill) : (t.flat ? t.text : t.onBg);
+    final fill = selected
+        ? (color == null ? c : fillFor(c))
+        : (t.flat ? Colors.white : t.glass);
     return Semantics(
       button: true,
       selected: selected,
@@ -181,17 +235,20 @@ class AppChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: Motion.of(context, Motion.fast),
           curve: Motion.standard,
-          constraints: BoxConstraints(minHeight: kTouchTarget, minWidth: kTouchTarget),
-          padding: round ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: Space.l),
+          constraints:
+              const BoxConstraints(minHeight: kTouchTarget, minWidth: kTouchTarget),
+          padding: round
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: Space.l),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            shape: round ? BoxShape.circle : BoxShape.rectangle,
-            borderRadius: round ? null : BorderRadius.circular(kTouchTarget / 2),
-            border: Border.all(color: selected ? (t.flat ? fillFor(c) : Colors.white) : (t.flat ? t.strokeStrong : t.stroke), width: 2),
-            boxShadow: selected && !t.flat ? [BoxShadow(color: c.withValues(alpha: 0.45), blurRadius: 12)] : null,
-          ),
-          child: Text(label, textAlign: TextAlign.center, style: t.styles.bodyStrong.copyWith(color: fg, fontWeight: FontWeight.w900)),
+          decoration:
+              context.skin.chip(selected: selected, color: color == null ? null : fill),
+          child: Text(label,
+              textAlign: TextAlign.center,
+              style: t.styles.bodyStrong.copyWith(
+                  color: context.skin.chipInk(
+                      selected: selected, color: color == null ? null : fill),
+                  fontWeight: FontWeight.w900)),
         ),
       ),
     );
@@ -207,25 +264,27 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color? tint;
   final double radius;
-  const AppCard({super.key, required this.child, this.kind = SurfaceKind.glass, this.padding = const EdgeInsets.all(Space.l), this.tint, this.radius = Radii.xl});
+  const AppCard(
+      {super.key,
+      required this.child,
+      this.kind = SurfaceKind.glass,
+      this.padding = const EdgeInsets.all(Space.l),
+      this.tint,
+      this.radius = Radii.xl});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
-    final color = switch (kind) {
-      SurfaceKind.glass => t.glass,
-      SurfaceKind.card => t.card,
-      SurfaceKind.raised => t.cardRaised,
-    };
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: tint == null ? color : Color.alphaBlend(tint!.withValues(alpha: 0.22), color),
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: tint?.withValues(alpha: 0.55) ?? (t.flat && kind != SurfaceKind.glass ? t.strokeStrong : t.stroke), width: tint == null ? 1 : 2),
-        boxShadow: kind == SurfaceKind.glass ? null : t.shadowMd,
-      ),
-      child: kind == SurfaceKind.glass ? child : DefaultTextStyle.merge(style: TextStyle(color: t.text), child: child),
+      decoration: context.skin.surface(
+          tint: tint,
+          radius: radius == Radii.xl ? null : radius,
+          depth: kind == SurfaceKind.glass ? 0.8 : 1),
+      child: kind == SurfaceKind.glass
+          ? child
+          : DefaultTextStyle.merge(
+              style: TextStyle(color: t.text), child: child),
     );
   }
 }
@@ -238,22 +297,47 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Space.s, left: 2),
-        child: Semantics(header: true, child: Text(text, style: context.tk.styles.label.copyWith(color: color))),
+        child: Semantics(
+            header: true,
+            child: Text(text,
+                style: context.tk.styles.label.copyWith(color: color))),
       );
 }
 
 /// A dialog in the app's style. Returns what an action pops with.
-Future<T?> showAppDialog<T>(BuildContext context, {required String title, Widget? body, String? message, required List<Widget> actions, String? emoji}) {
+Future<T?> showAppDialog<T>(BuildContext context,
+    {required String title,
+    Widget? body,
+    String? message,
+    required List<Widget> actions,
+    String? emoji}) {
+  // The dialog keeps the look of the screen that opened it (a game stays dark even when
+  // the app uses the light theme).
+  final themes = InheritedTheme.capture(
+      from: context, to: Navigator.of(context).context);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: context.tk.scrim,
-    transitionDuration: Motion.of(context, Motion.normal),
-    pageBuilder: (ctx, _, __) => _AppDialog(title: title, body: body, message: message, actions: actions, emoji: emoji),
+    // Reduce motion keeps a short fade (it tells you something opened) and drops the scale.
+    transitionDuration:
+        Motion.reduced(context) ? const Duration(milliseconds: 150) : Motion.normal,
+    pageBuilder: (ctx, _, __) => themes.wrap(_AppDialog(
+        title: title,
+        body: body,
+        message: message,
+        actions: actions,
+        emoji: emoji)),
     transitionBuilder: (ctx, a, _, child) => FadeTransition(
-      opacity: a,
-      child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Motion.emphasized)), child: child),
+      opacity: CurvedAnimation(parent: a, curve: Motion.easeOut),
+      child: Motion.reduced(ctx)
+          ? child
+          // Centred (a modal is not anchored to its trigger), never from nothing.
+          : ScaleTransition(
+              scale: Tween(begin: 0.95, end: 1.0)
+                  .animate(CurvedAnimation(parent: a, curve: Motion.emphasized)),
+              child: child),
     ),
   );
 }
@@ -264,7 +348,12 @@ class _AppDialog extends StatelessWidget {
   final String? message;
   final List<Widget> actions;
   final String? emoji;
-  const _AppDialog({required this.title, this.body, this.message, required this.actions, this.emoji});
+  const _AppDialog(
+      {required this.title,
+      this.body,
+      this.message,
+      required this.actions,
+      this.emoji});
 
   @override
   Widget build(BuildContext context) {
@@ -276,21 +365,47 @@ class _AppDialog extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Material(
-              color: t.card,
-              borderRadius: Radii.rXl,
+              color: Colors.transparent,
               elevation: 0,
               child: Container(
-                decoration: BoxDecoration(borderRadius: Radii.rXl, border: Border.all(color: t.flat ? t.strokeStrong : t.stroke), boxShadow: t.shadowLg),
-                padding: const EdgeInsets.fromLTRB(Space.xl, Space.xl, Space.xl, Space.l),
+                decoration: context.skin.dialog(),
+                padding: const EdgeInsets.fromLTRB(
+                    Space.xl, Space.xl, Space.xl, Space.l),
                 child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    if (emoji != null) Text(emoji!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 44)),
-                    Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: t.cardStyles.headline)),
-                    if (message != null) ...[const SizedBox(height: Space.s), Text(message!, textAlign: TextAlign.center, style: t.cardStyles.body.copyWith(color: t.textMuted))],
-                    if (body != null) ...[const SizedBox(height: Space.l), body!],
-                    const SizedBox(height: Space.xl),
-                    for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(height: Space.m), actions[i]],
-                  ]),
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Callers still pass an emoji; it is drawn as the matching icon (or left out).
+                        if (emoji != null &&
+                            leadingRuleIcon(emoji!) != null) ...[
+                          Center(
+                              child: GameIcon(leadingRuleIcon(emoji!)!,
+                                  size: 44, color: t.accentInk)),
+                          const SizedBox(height: Space.s),
+                        ],
+                        Semantics(
+                            header: true,
+                            child: Text(title,
+                                textAlign: TextAlign.center,
+                                style: t.cardStyles.headline)),
+                        if (message != null) ...[
+                          const SizedBox(height: Space.s),
+                          Text(message!,
+                              textAlign: TextAlign.center,
+                              style: t.cardStyles.body
+                                  .copyWith(color: t.textMuted))
+                        ],
+                        if (body != null) ...[
+                          const SizedBox(height: Space.l),
+                          body!
+                        ],
+                        const SizedBox(height: Space.xl),
+                        for (var i = 0; i < actions.length; i++) ...[
+                          if (i > 0) const SizedBox(height: Space.m),
+                          actions[i]
+                        ],
+                      ]),
                 ),
               ),
             ),
@@ -302,36 +417,78 @@ class _AppDialog extends StatelessWidget {
 }
 
 /// Asks to confirm something destructive. True when confirmed.
-Future<bool> confirmAction(BuildContext context, {required String title, required String message, required String confirm, String cancel = 'CANCEL', String? emoji = '⚠️'}) async {
-  final ok = await showAppDialog<bool>(context, title: title, message: message, emoji: emoji, actions: [
-    Builder(builder: (ctx) => AppButton(confirm, variant: ButtonVariant.danger, onPressed: () => Navigator.pop(ctx, true))),
-    Builder(builder: (ctx) => AppButton(cancel, variant: ButtonVariant.secondary, onPressed: () => Navigator.pop(ctx, false))),
-  ]);
+Future<bool> confirmAction(BuildContext context,
+    {required String title,
+    required String message,
+    required String confirm,
+    String cancel = 'Cancel',
+    String? emoji = '⚠️'}) async {
+  final ok = await showAppDialog<bool>(context,
+      title: title,
+      message: message,
+      emoji: emoji,
+      actions: [
+        Builder(
+            builder: (ctx) => AppButton(confirm,
+                variant: ButtonVariant.danger,
+                onPressed: () => Navigator.pop(ctx, true))),
+        Builder(
+            builder: (ctx) => AppButton(cancel,
+                variant: ButtonVariant.secondary,
+                onPressed: () => Navigator.pop(ctx, false))),
+      ]);
   return ok ?? false;
 }
 
 /// A bottom sheet in the app's style.
-Future<T?> showAppSheet<T>(BuildContext context, {required Widget Function(BuildContext) builder, String? title}) {
+Future<T?> showAppSheet<T>(BuildContext context,
+    {required Widget Function(BuildContext) builder, String? title}) {
   final t = context.tk;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: t.card,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
     barrierColor: t.scrim,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl))),
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.9),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(Space.xl, Space.m, Space.xl, Space.xl),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Center(child: Container(width: 40, height: 5, decoration: BoxDecoration(color: t.flat ? t.strokeStrong : t.strokeStrong, borderRadius: Radii.rSm))),
-            if (title != null) ...[const SizedBox(height: Space.l), Semantics(header: true, child: Text(title, textAlign: TextAlign.center, style: t.cardStyles.headline))],
-            const SizedBox(height: Space.l),
-            DefaultTextStyle.merge(style: TextStyle(color: t.text), child: builder(ctx)),
-          ]),
+    builder: (ctx) => Padding(
+      // The keyboard pushes the sheet up so the field being typed in stays visible.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: DecoratedBox(
+      decoration: context.skin.sheet(),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.9),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+                Space.xl, Space.m, Space.xl, Space.xl),
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                      child: Container(
+                          width: 40,
+                          height: 5,
+                          decoration: BoxDecoration(
+                              color: t.flat ? t.strokeStrong : t.strokeStrong,
+                              borderRadius: Radii.rSm))),
+                  if (title != null) ...[
+                    const SizedBox(height: Space.l),
+                    Semantics(
+                        header: true,
+                        child: Text(title,
+                            textAlign: TextAlign.center,
+                            style: t.cardStyles.headline))
+                  ],
+                  const SizedBox(height: Space.l),
+                  DefaultTextStyle.merge(
+                      style: TextStyle(color: t.text), child: builder(ctx)),
+                ]),
+          ),
         ),
       ),
+    ),
     ),
   );
 }
@@ -353,7 +510,9 @@ IconData _toneIcon(Tone tone) => switch (tone) {
     };
 
 /// A short, non-blocking message floating above the content.
-void showToast(BuildContext context, String message, {Tone tone = Tone.info, Duration duration = const Duration(milliseconds: 1800)}) {
+void showToast(BuildContext context, String message,
+    {Tone tone = Tone.info,
+    Duration duration = const Duration(milliseconds: 1800)}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   final t = context.tk;
@@ -368,7 +527,10 @@ void showToast(BuildContext context, String message, {Tone tone = Tone.info, Dur
       content: Row(children: [
         Icon(_toneIcon(tone), color: Colors.white),
         const SizedBox(width: Space.s),
-        Expanded(child: Text(message, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+        Expanded(
+            child: Text(message,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w800))),
       ]),
     ));
 }
@@ -380,7 +542,13 @@ class AppBanner extends StatelessWidget {
   final bool busy;
   final String? actionLabel;
   final VoidCallback? onAction;
-  const AppBanner({super.key, required this.text, this.tone = Tone.info, this.busy = false, this.actionLabel, this.onAction});
+  const AppBanner(
+      {super.key,
+      required this.text,
+      this.tone = Tone.info,
+      this.busy = false,
+      this.actionLabel,
+      this.onAction});
 
   @override
   Widget build(BuildContext context) {
@@ -389,20 +557,33 @@ class AppBanner extends StatelessWidget {
       liveRegion: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: kTouchTarget),
-        padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
+        padding:
+            const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.xs),
         decoration: BoxDecoration(color: c, borderRadius: Radii.rLg),
         child: Row(children: [
           if (busy)
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+            const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.5, color: Colors.white))
           else
             Icon(_toneIcon(tone), color: Colors.white, size: 20),
           const SizedBox(width: Space.s),
-          Expanded(child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+          Expanded(
+              child: Text(text,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14))),
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
-              style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(kTouchTarget, kTouchTarget)),
-              child: Text(actionLabel!, style: const TextStyle(fontWeight: FontWeight.w900)),
+              style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(kTouchTarget, kTouchTarget)),
+              child: Text(actionLabel!,
+                  style: const TextStyle(fontWeight: FontWeight.w900)),
             ),
         ]),
       ),
@@ -416,10 +597,21 @@ class EmptyState extends StatelessWidget {
   final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
-  const EmptyState({super.key, required this.emoji, required this.title, this.message, this.actionLabel, this.onAction});
+  const EmptyState(
+      {super.key,
+      required this.emoji,
+      required this.title,
+      this.message,
+      this.actionLabel,
+      this.onAction});
 
   /// The error flavour of [EmptyState].
-  const EmptyState.error({super.key, this.title = 'Something went wrong', this.message = 'Check your connection and try again.', this.actionLabel = 'TRY AGAIN', this.onAction})
+  const EmptyState.error(
+      {super.key,
+      this.title = 'Something went wrong',
+      this.message = 'Check your connection and try again.',
+      this.actionLabel = 'Try again',
+      this.onAction})
       : emoji = '😕';
 
   @override
@@ -429,11 +621,20 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(Space.xl),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(emoji, style: const TextStyle(fontSize: 52)),
+          GameIcon(leadingRuleIcon(emoji) ?? GameIcons.magnifier,
+              size: 52, color: t.flat ? t.textMuted : t.onBgMuted),
           const SizedBox(height: Space.m),
           Text(title, textAlign: TextAlign.center, style: t.styles.title),
-          if (message != null) ...[const SizedBox(height: Space.xs), Text(message!, textAlign: TextAlign.center, style: t.styles.body.copyWith(color: t.onBgMuted))],
-          if (actionLabel != null && onAction != null) ...[const SizedBox(height: Space.l), AppButton(actionLabel!, compact: true, onPressed: onAction)],
+          if (message != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(message!,
+                textAlign: TextAlign.center,
+                style: t.styles.body.copyWith(color: t.onBgMuted))
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: Space.l),
+            AppButton(actionLabel!, compact: true, onPressed: onAction)
+          ],
         ]),
       ),
     );
@@ -444,13 +645,19 @@ class EmptyState extends StatelessWidget {
 class Skeleton extends StatefulWidget {
   final double width, height;
   final double radius;
-  const Skeleton({super.key, this.width = double.infinity, required this.height, this.radius = Radii.md});
+  const Skeleton(
+      {super.key,
+      this.width = double.infinity,
+      required this.height,
+      this.radius = Radii.md});
   @override
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+class _SkeletonState extends State<Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1100));
 
   @override
   void didChangeDependencies() {
@@ -478,7 +685,9 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
         builder: (_, __) => Container(
           width: widget.width,
           height: widget.height,
-          decoration: BoxDecoration(color: Color.lerp(t.glass, t.glassStrong, _c.value), borderRadius: BorderRadius.circular(widget.radius)),
+          decoration: BoxDecoration(
+              color: Color.lerp(t.glass, t.glassStrong, _c.value),
+              borderRadius: BorderRadius.circular(widget.radius)),
         ),
       ),
     );
@@ -491,7 +700,8 @@ class PlayerShapePainter extends CustomPainter {
   final Color color;
   final Color? outline;
   final double? outlineWidth; // absolute stroke width; default 10% of the size
-  const PlayerShapePainter(this.shape, this.color, {this.outline, this.outlineWidth});
+  const PlayerShapePainter(this.shape, this.color,
+      {this.outline, this.outlineWidth});
 
   static Path pathFor(PlayerShape shape, Rect r) {
     final c = r.center, w = r.width / 2, h = r.height / 2;
@@ -510,7 +720,9 @@ class PlayerShapePainter extends CustomPainter {
     return switch (shape) {
       PlayerShape.circle => Path()..addOval(r.deflate(r.width * 0.06)),
       PlayerShape.triangle => poly(3, -math.pi / 2),
-      PlayerShape.roundedSquare => Path()..addRRect(RRect.fromRectAndRadius(r.deflate(r.width * 0.14), Radius.circular(r.width * 0.2))),
+      PlayerShape.roundedSquare => Path()
+        ..addRRect(RRect.fromRectAndRadius(
+            r.deflate(r.width * 0.14), Radius.circular(r.width * 0.2))),
       PlayerShape.diamond => poly(4, -math.pi / 2),
       PlayerShape.star => poly(5, -math.pi / 2, 0.48),
       PlayerShape.hexagon => poly(6, 0),
@@ -522,16 +734,19 @@ class PlayerShapePainter extends CustomPainter {
     final path = pathFor(shape, Offset.zero & size);
     canvas.drawPath(path, Paint()..color = color);
     if (outline != null) {
-      canvas.drawPath(path, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = outlineWidth ?? size.width * 0.1
-        ..strokeJoin = StrokeJoin.round
-        ..color = outline!);
+      canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = outlineWidth ?? size.width * 0.1
+            ..strokeJoin = StrokeJoin.round
+            ..color = outline!);
     }
   }
 
   @override
-  bool shouldRepaint(PlayerShapePainter old) => old.shape != shape || old.color != color || old.outline != outline;
+  bool shouldRepaint(PlayerShapePainter old) =>
+      old.shape != shape || old.color != color || old.outline != outline;
 }
 
 /// A player's seat: colour, shape and initial. [seat] picks the shape; when null it's found
@@ -541,7 +756,12 @@ class PlayerAvatar extends StatelessWidget {
   final Color color;
   final int? seat;
   final double size;
-  const PlayerAvatar({super.key, required this.name, required this.color, this.seat, this.size = 40});
+  const PlayerAvatar(
+      {super.key,
+      required this.name,
+      required this.color,
+      this.seat,
+      this.size = 40});
 
   @override
   Widget build(BuildContext context) {
@@ -560,10 +780,18 @@ class PlayerAvatar extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(colors: [Color.lerp(color, Colors.white, 0.2)!, fillFor(color)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              gradient: LinearGradient(colors: [
+                Color.lerp(color, Colors.white, 0.2)!,
+                fillFor(color)
+              ], begin: Alignment.topLeft, end: Alignment.bottomRight),
               border: Border.all(color: Colors.white, width: size * 0.06),
             ),
-            child: Text(initial, style: TextStyle(color: Colors.white, fontSize: size * 0.46, fontWeight: FontWeight.w900, height: 1)),
+            child: Text(initial,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: size * 0.46,
+                    fontWeight: FontWeight.w900,
+                    height: 1)),
           ),
           if (s != null)
             Positioned(
@@ -572,7 +800,9 @@ class PlayerAvatar extends StatelessWidget {
               child: SizedBox(
                 width: size * 0.42,
                 height: size * 0.42,
-                child: CustomPaint(painter: PlayerShapePainter(PlayerPalette.shape(s), color, outline: Colors.white)),
+                child: CustomPaint(
+                    painter: PlayerShapePainter(PlayerPalette.shape(s), color,
+                        outline: Colors.white)),
               ),
             ),
         ]),
@@ -591,7 +821,15 @@ class PlayerChip extends StatelessWidget {
   final bool dim;
   final int? seat;
   final String? suffix;
-  const PlayerChip({super.key, required this.name, required this.color, this.score, this.active = false, this.dim = false, this.seat, this.suffix});
+  const PlayerChip(
+      {super.key,
+      required this.name,
+      required this.color,
+      this.score,
+      this.active = false,
+      this.dim = false,
+      this.seat,
+      this.suffix});
 
   @override
   Widget build(BuildContext context) {
@@ -599,7 +837,8 @@ class PlayerChip extends StatelessWidget {
     final s = seat ?? PlayerPalette.indexOf(color);
     final fill = active ? fillFor(color) : (t.flat ? Colors.white : t.glass);
     final fg = active ? Colors.white : (t.flat ? t.text : t.onBg);
-    final label = '${name}${score != null ? ', $score' : ''}${suffix != null ? ', $suffix' : ''}${active ? ', playing now' : ''}';
+    final label =
+        '$name${score != null ? ', $score' : ''}${suffix != null ? ', $suffix' : ''}${active ? ', playing now' : ''}';
     return Semantics(
       label: label,
       excludeSemantics: true,
@@ -613,19 +852,34 @@ class PlayerChip extends StatelessWidget {
             color: fill,
             borderRadius: BorderRadius.circular(Radii.pill),
             border: Border.all(color: color, width: 2),
-            boxShadow: active && !t.flat ? [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 10)] : null,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (s != null) ...[
-              SizedBox(width: 13, height: 13, child: CustomPaint(painter: PlayerShapePainter(PlayerPalette.shape(s), active ? Colors.white : color))),
+              SizedBox(
+                  width: 13,
+                  height: 13,
+                  child: CustomPaint(
+                      painter: PlayerShapePainter(PlayerPalette.shape(s),
+                          active ? Colors.white : color))),
               const SizedBox(width: 5),
             ],
-            Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 13))),
+            Flexible(
+                child: Text(name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: fg, fontWeight: FontWeight.w900, fontSize: 13))),
             if (score != null) ...[
               const SizedBox(width: 6),
-              Text('$score', style: t.styles.score.copyWith(color: fg, fontSize: 15)),
+              Text('$score',
+                  style: t.styles.score.copyWith(color: fg, fontSize: 15)),
             ],
-            if (suffix != null) ...[const SizedBox(width: 4), Text(suffix!, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 12))],
+            if (suffix != null) ...[
+              const SizedBox(width: 4),
+              Text(suffix!,
+                  style: TextStyle(
+                      color: fg, fontWeight: FontWeight.w800, fontSize: 12))
+            ],
           ]),
         ),
       ),
@@ -640,7 +894,13 @@ class TimerRing extends StatelessWidget {
   final double size;
   final bool urgent;
   final Color? color;
-  const TimerRing({super.key, required this.fraction, required this.label, this.size = 44, this.urgent = false, this.color});
+  const TimerRing(
+      {super.key,
+      required this.fraction,
+      required this.label,
+      this.size = 44,
+      this.urgent = false,
+      this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -653,8 +913,13 @@ class TimerRing extends StatelessWidget {
         width: size,
         height: size,
         child: CustomPaint(
-          painter: _RingPainter(fraction.clamp(0, 1), c, t.flat ? t.strokeStrong : t.stroke),
-          child: Center(child: Text(label, style: t.styles.score.copyWith(fontSize: size * 0.32, color: urgent ? t.danger : (t.flat ? t.text : t.onBg)))),
+          painter: _RingPainter(
+              fraction.clamp(0, 1), c, t.flat ? t.strokeStrong : t.stroke),
+          child: Center(
+              child: Text(label,
+                  style: t.styles.score.copyWith(
+                      fontSize: size * 0.32,
+                      color: urgent ? t.danger : (t.flat ? t.text : t.onBg)))),
         ),
       ),
     );
@@ -668,19 +933,30 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final r = (Offset.zero & size).deflate(3);
-    canvas.drawArc(r, 0, 2 * math.pi, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..color = track);
-    canvas.drawArc(r, -math.pi / 2, 2 * math.pi * f, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
-      ..color = c);
+    canvas.drawArc(
+        r,
+        0,
+        2 * math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..color = track);
+    canvas.drawArc(
+        r,
+        -math.pi / 2,
+        2 * math.pi * f,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = c);
   }
 
   @override
-  bool shouldRepaint(_RingPainter o) => o.f != f || o.c != c || o.track != track;
+  bool shouldRepaint(_RingPainter o) =>
+      o.f != f || o.c != c || o.track != track;
 }
 
 /// The turn / moment panel under the HUD or scene (spec 2.4): a big Lilita line, a small
@@ -695,53 +971,110 @@ class TurnBanner extends StatelessWidget {
   final TurnBannerKind kind;
   final GameIcons? icon; // instead of the badge
   final double? drain; // miss: 1 -> 0 while the cards show
-  const TurnBanner({super.key, required this.text, required this.color, this.seat, this.compact = false, this.sub, this.kind = TurnBannerKind.turn, this.icon, this.drain});
+  const TurnBanner(
+      {super.key,
+      required this.text,
+      required this.color,
+      this.seat,
+      this.compact = false,
+      this.sub,
+      this.kind = TurnBannerKind.turn,
+      this.icon,
+      this.drain});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
     final s = seat ?? PlayerPalette.indexOf(color);
     final (Color line, Color edge, Color fill) = switch (kind) {
-      TurnBannerKind.turn => (t.flat ? fillFor(color) : nameColor(color), color.withValues(alpha: 0.55), color.withValues(alpha: t.flat ? 0.12 : 0.10)),
-      TurnBannerKind.success => (t.flat ? const Color(0xFF8A5A00) : Brand.gold, Brand.gold.withValues(alpha: 0.7), Brand.gold.withValues(alpha: 0.14)),
-      TurnBannerKind.miss => (t.flat ? FlatPalette.close : const Color(0xFFFF8E8B), const Color(0xFFFF5E5B).withValues(alpha: 0.6), const Color(0xFFFF5E5B).withValues(alpha: 0.12)),
-      TurnBannerKind.info => (t.flat ? t.text : Colors.white, t.flat ? t.strokeStrong : t.stroke, t.flat ? Colors.white : t.surface),
+      TurnBannerKind.turn => (
+          t.flat ? fillFor(color) : nameColor(color),
+          color.withValues(alpha: 0.55),
+          color.withValues(alpha: t.flat ? 0.12 : 0.10)
+        ),
+      TurnBannerKind.success => (
+          t.flat ? const Color(0xFF8A5A00) : Brand.gold,
+          Brand.gold.withValues(alpha: 0.7),
+          Brand.gold.withValues(alpha: 0.14)
+        ),
+      TurnBannerKind.miss => (
+          t.flat ? FlatPalette.close : const Color(0xFFFF8E8B),
+          const Color(0xFFFF5E5B).withValues(alpha: 0.6),
+          const Color(0xFFFF5E5B).withValues(alpha: 0.12)
+        ),
+      TurnBannerKind.info => (
+          t.flat ? t.text : Colors.white,
+          t.flat ? t.strokeStrong : t.stroke,
+          t.flat ? Colors.white : t.surface
+        ),
     };
     final Widget? lead = icon != null
         ? GameIcon(icon!, size: compact ? 20 : 24, color: line)
-        : (kind == TurnBannerKind.turn && s != null ? PlayerBadge(index: s, size: compact ? 20 : 24, color: color) : null);
+        : (kind == TurnBannerKind.turn && s != null
+            ? PlayerBadge(index: s, size: compact ? 20 : 24, color: color)
+            : null);
     return Semantics(
       liveRegion: true,
       label: stripEmoji(sub == null ? text : '$text. $sub'),
       excludeSemantics: true,
       child: AnimatedSwitcher(
         duration: Motion.of(context, Motion.normal),
-        transitionBuilder: (child, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.94, end: 1.0).animate(a), child: child)),
+        transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+                scale: Tween(begin: 0.94, end: 1.0).animate(a), child: child)),
         child: Container(
           key: ValueKey('$kind$text${sub ?? ''}'),
           constraints: BoxConstraints(minHeight: compact ? 36 : 44),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: compact ? 3 : 6),
+          padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 14, vertical: compact ? 3 : 6),
           decoration: BoxDecoration(
             color: t.flat ? Color.alphaBlend(fill, Colors.white) : fill,
             borderRadius: BorderRadius.circular(compact ? 14 : 18),
-            border: Border.all(color: edge, width: kind == TurnBannerKind.info ? 1 : 1.5),
+            border: Border.all(
+                color: edge, width: kind == TurnBannerKind.info ? 1 : 1.5),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisSize: MainAxisSize.min, children: [
               if (lead != null) ...[lead, SizedBox(width: compact ? 8 : 10)],
               Flexible(
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: lead == null ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-                  Text(stripEmoji(text), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Fonts.display, fontSize: compact ? 16 : 20, height: 1.0, color: line)),
-                  if (sub != null)
-                    Text(stripEmoji(sub!), maxLines: compact ? 1 : 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Fonts.body, fontSize: compact ? 12 : 13, fontWeight: FontWeight.w700, color: t.flat ? t.textMuted : NeonPalette.textMuted)),
-                ]),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: lead == null
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    children: [
+                      Text(stripEmoji(text),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontFamily: Fonts.display,
+                              fontSize: compact ? 16 : 20,
+                              height: 1.0,
+                              color: line)),
+                      if (sub != null)
+                        Text(stripEmoji(sub!),
+                            maxLines: compact ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontFamily: Fonts.body,
+                                fontSize: compact ? 12 : 13,
+                                fontWeight: FontWeight.w700,
+                                color: t.flat
+                                    ? t.textMuted
+                                    : NeonPalette.textMuted)),
+                    ]),
               ),
             ]),
             if (drain != null) ...[
               const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(value: drain!.clamp(0, 1), minHeight: 3, color: line, backgroundColor: line.withValues(alpha: 0.2)),
+                child: LinearProgressIndicator(
+                    value: drain!.clamp(0, 1),
+                    minHeight: 3,
+                    color: line,
+                    backgroundColor: line.withValues(alpha: 0.2)),
               ),
             ],
           ]),
@@ -766,10 +1099,20 @@ class RoomCodeDisplay extends StatelessWidget {
           label: 'Room code ${code.split('').join(' ')}',
           excludeSemantics: true,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
-            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: Radii.rLg, border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 2)),
+            padding: const EdgeInsets.symmetric(
+                horizontal: Space.l, vertical: Space.s),
+            decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.25),
+                borderRadius: Radii.rLg,
+                border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.35), width: 2)),
             child: FittedBox(
-              child: Text(code, style: t.styles.score.copyWith(color: Colors.white, fontSize: size, letterSpacing: size * 0.22, height: 1.1)),
+              child: Text(code,
+                  style: t.styles.score.copyWith(
+                      color: Colors.white,
+                      fontSize: size,
+                      letterSpacing: size * 0.22,
+                      height: 1.1)),
             ),
           ),
         ),
@@ -780,7 +1123,9 @@ class RoomCodeDisplay extends StatelessWidget {
         tooltip: 'Copy room code',
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: code));
-          if (context.mounted) showToast(context, 'Room code $code copied', tone: Tone.success);
+          if (context.mounted) {
+            showToast(context, 'Room code $code copied', tone: Tone.success);
+          }
         },
       ),
     ]);
@@ -788,7 +1133,10 @@ class RoomCodeDisplay extends StatelessWidget {
 }
 
 /// A server message the player can read: technical fallbacks become a plain sentence.
-String friendlyError(String message) => message.startsWith('Something went wrong (') ? 'Something went wrong. Please try again.' : message;
+String friendlyError(String message) =>
+    message.startsWith('Something went wrong (')
+        ? 'Something went wrong. Please try again.'
+        : message;
 
 /// A labelled on/off row (settings, pause menu).
 class SettingSwitch extends StatelessWidget {
@@ -797,7 +1145,14 @@ class SettingSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   final Color? color;
-  const SettingSwitch({super.key, required this.emoji, required this.label, this.hint, required this.value, required this.onChanged, this.color});
+  const SettingSwitch(
+      {super.key,
+      required this.emoji,
+      required this.label,
+      this.hint,
+      required this.value,
+      required this.onChanged,
+      this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -806,14 +1161,24 @@ class SettingSwitch extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: kTouchTarget),
         child: Row(children: [
-          SizedBox(width: 34, child: Text(emoji, style: const TextStyle(fontSize: 20))),
+          SizedBox(
+              width: 34,
+              child: Icon(label == 'Vibration' ? Icons.vibration :
+                  label == 'Reduce motion' ? Icons.motion_photos_off : Icons.settings,
+                  size: 22, color: t.text)),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(label, style: t.cardStyles.bodyStrong),
-              if (hint != null) Text(hint!, style: t.cardStyles.caption),
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label, style: t.cardStyles.bodyStrong),
+                  if (hint != null) Text(hint!, style: t.cardStyles.caption),
+                ]),
           ),
-          Switch(value: value, activeTrackColor: fillFor(color ?? t.accent), onChanged: onChanged),
+          Switch(
+              value: value,
+              activeTrackColor: fillFor(color ?? t.accent),
+              onChanged: onChanged),
         ]),
       ),
     );
@@ -824,19 +1189,224 @@ class SettingSwitch extends StatelessWidget {
 /// the player's name and colour).
 class SettingsPanel extends StatelessWidget {
   final bool showProfile;
+  final bool showTheme;
   final Color? color;
-  const SettingsPanel({super.key, this.showProfile = false, this.color});
+  const SettingsPanel(
+      {super.key, this.showProfile = false, this.showTheme = false, this.color});
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([AppSettings.haptics, Motion.reduceSetting, AppSettings.playerName, AppSettings.playerColor]),
-      builder: (context, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SoundControls(color: color ?? context.tk.accent),
-        SettingSwitch(emoji: '📳', label: 'Vibration', hint: 'Buzz on hits, wins and turns', value: AppSettings.haptics.value, onChanged: AppSettings.setHaptics, color: color),
-        SettingSwitch(emoji: '🐢', label: 'Reduce motion', hint: 'Fewer animations and effects', value: Motion.reduceSetting.value, onChanged: AppSettings.setReduceMotion, color: color),
-        if (showProfile) const _ProfileEditor(),
+      listenable: Listenable.merge([
+        AppSettings.haptics,
+        Motion.reduceSetting,
+        AppSettings.playerName,
+        AppSettings.playerColor
       ]),
+      builder: (context, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showTheme) ...[
+              const ThemeModePicker(),
+              const Divider(height: 20),
+            ],
+            SoundControls(color: color ?? context.tk.accent),
+            SettingSwitch(
+                emoji: '📳',
+                label: 'Vibration',
+                hint: 'Buzz on hits, wins and turns',
+                value: AppSettings.haptics.value,
+                onChanged: AppSettings.setHaptics,
+                color: color),
+            const Divider(height: 12),
+            SettingSwitch(
+                emoji: '🐢',
+                label: 'Reduce motion',
+                hint: 'Fewer animations and effects',
+                value: Motion.reduceSetting.value,
+                onChanged: AppSettings.setReduceMotion,
+                color: color),
+            if (showProfile) ...[
+              const Divider(height: 24),
+              const _ProfileEditor(),
+            ],
+          ]),
+    );
+  }
+}
+
+/// Dark, Light or System: the app's look (Settings). Saved on this phone.
+class ThemeModePicker extends StatelessWidget {
+  const ThemeModePicker({super.key});
+
+  static const _options = [
+    (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
+    (ThemeMode.light, 'Light', Icons.light_mode_rounded),
+    (ThemeMode.system, 'System', Icons.brightness_auto_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tk;
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppSettings.themeMode,
+      builder: (context, mode, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [
+            SizedBox(
+                width: 34,
+                child: Icon(Icons.palette_outlined, size: 22, color: t.text)),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Theme', style: t.cardStyles.bodyStrong),
+                    Text('Games keep their own colours',
+                        style: t.cardStyles.caption),
+                  ]),
+            ),
+          ]),
+          const SizedBox(height: Space.s),
+          Row(children: [
+            for (final (m, label, icon) in _options) ...[
+              if (m != ThemeMode.dark) const SizedBox(width: Space.s),
+              Expanded(
+                child: _ThemeOption(
+                  key: Key('theme_${m.name}'),
+                  label: label,
+                  icon: icon,
+                  selected: mode == m,
+                  onTap: () {
+                    haptic(HapticWeight.selection);
+                    AppSettings.setThemeMode(m);
+                  },
+                ),
+              ),
+            ],
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final String? semanticLabel;
+  final bool selected;
+  final VoidCallback onTap;
+  const _ThemeOption(
+      {super.key,
+      required this.label,
+      this.icon,
+      this.semanticLabel,
+      required this.selected,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.skin;
+    final fg = s.chipInk(selected: selected);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel ?? '$label theme',
+      excludeSemantics: true,
+      child: Squash(
+        enabled: true,
+        onTap: onTap,
+        builder: (_) => Container(
+          constraints: const BoxConstraints(minHeight: kTouchTarget),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: s.chip(selected: selected),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: fg),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontFamily: Fonts.body,
+                        color: fg,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Debug builds only (Settings): shows real, worst-case or empty coin and leaderboard data,
+/// to check every screen against long names, huge counts and empty lists.
+class DemoDataPicker extends StatelessWidget {
+  const DemoDataPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!kDebugMode) return const SizedBox.shrink();
+    final t = context.tk;
+    return ValueListenableBuilder<DemoData>(
+      valueListenable: DemoDataSwitch.mode,
+      builder: (context, mode, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Demo data (debug)', style: t.cardStyles.caption),
+          const SizedBox(height: Space.xs),
+          Row(children: [
+            for (final d in DemoData.values) ...[
+              if (d != DemoData.real) const SizedBox(width: Space.s),
+              Expanded(
+                child: _ThemeOption(
+                  key: Key('demo_${d.name}'),
+                  label: d.label,
+                  semanticLabel: 'Demo data: ${d.label}',
+                  selected: mode == d,
+                  onTap: () {
+                    DemoDataSwitch.mode.value = d;
+                    CoinWallet.instance.refresh();
+                  },
+                ),
+              ),
+            ],
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Switches the app between dark and light in one tap (home's top bar). From System it
+/// picks the opposite of what is showing now.
+class ThemeToggleButton extends StatelessWidget {
+  final Color? color;
+  const ThemeToggleButton({super.key, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final light = context.tk.light;
+    return IconButton(
+      key: const Key('theme_toggle'),
+      tooltip: light ? 'Dark theme' : 'Light theme',
+      color: color,
+      icon: Icon(light ? Icons.dark_mode_rounded : Icons.light_mode_rounded),
+      onPressed: () {
+        haptic(HapticWeight.selection);
+        AppSettings.setThemeMode(light ? ThemeMode.dark : ThemeMode.light);
+      },
     );
   }
 }
@@ -865,7 +1435,11 @@ class _ProfileEditorState extends State<_ProfileEditor> {
       Text('YOUR PLAYER (on this phone)', style: t.cardStyles.label),
       const SizedBox(height: Space.s),
       Row(children: [
-        PlayerAvatar(name: _name.text.isEmpty ? 'You' : _name.text, color: PlayerPalette.color(seat), seat: seat, size: 48),
+        PlayerAvatar(
+            name: _name.text.isEmpty ? 'You' : _name.text,
+            color: PlayerPalette.color(seat),
+            seat: seat,
+            size: 48),
         const SizedBox(width: Space.m),
         Expanded(
           child: TextField(
@@ -900,8 +1474,14 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                 width: kTouchTarget,
                 height: kTouchTarget,
                 padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: i == seat ? t.text : Colors.transparent, width: 3)),
-                child: CustomPaint(painter: PlayerShapePainter(PlayerPalette.shape(i), PlayerPalette.color(i))),
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: i == seat ? t.text : Colors.transparent,
+                        width: 3)),
+                child: CustomPaint(
+                    painter: PlayerShapePainter(
+                        PlayerPalette.shape(i), PlayerPalette.color(i))),
               ),
             ),
           ),
@@ -911,19 +1491,35 @@ class _ProfileEditorState extends State<_ProfileEditor> {
 }
 
 /// Opens the settings sheet.
-Future<void> showSettingsSheet(BuildContext context, {bool profile = true}) => showAppSheet<void>(context,
-    title: 'Settings',
-    builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SettingsPanel(showProfile: profile),
-          // Debug builds only: the design gallery (materials and icons).
-          if (kDebugMode) ...[
-            const SizedBox(height: Space.m),
-            AppButton('Design gallery (debug)',
-                variant: ButtonVariant.ghost,
-                compact: true,
-                onPressed: () => Navigator.push(ctx, MaterialPageRoute(builder: (_) => const DebugGalleryScreen()))),
-          ],
-        ]));
+/// [theme] shows the Dark / Light / System picker (app screens; games pass false).
+Future<void> showSettingsSheet(BuildContext context,
+        {bool profile = true, bool? theme}) =>
+    showAppSheet<void>(context,
+        title: 'Settings',
+        builder: (ctx) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SettingsPanel(
+                      showProfile: profile,
+                      showTheme: (theme ?? profile) && !flatStyle,
+                      color: const Color(0xFF70B63E)),
+                  const SizedBox(height: 16),
+                  AppButton('Done', onPressed: () => Navigator.pop(ctx)),
+                  // Debug builds only: worst-case data and the design gallery.
+                  if (kDebugMode) ...[
+                    const SizedBox(height: Space.l),
+                    const DemoDataPicker(),
+                    const SizedBox(height: Space.m),
+                    AppButton('Design gallery (debug)',
+                        variant: ButtonVariant.ghost,
+                        compact: true,
+                        onPressed: () => Navigator.push(
+                            ctx,
+                            MaterialPageRoute(
+                                builder: (_) => const DebugGalleryScreen()))),
+                  ],
+                ]));
 
 /// Haptic for an important moment, respecting the vibration setting.
 void haptic([HapticWeight w = HapticWeight.light]) {
@@ -955,7 +1551,8 @@ class Shake extends StatelessWidget {
       key: ValueKey(trigger),
       tween: Tween(begin: 1, end: 0),
       duration: const Duration(milliseconds: 360),
-      builder: (_, v, c) => Transform.translate(offset: Offset(math.sin(v * math.pi * 6) * 8 * v, 0), child: c),
+      builder: (_, v, c) => Transform.translate(
+          offset: Offset(math.sin(v * math.pi * 6) * 8 * v, 0), child: c),
       child: child,
     );
   }
@@ -968,7 +1565,12 @@ class PlayerBadge extends StatelessWidget {
   final double size;
   final String? initial;
   final Color? color; // defaults to the seat colour
-  const PlayerBadge({super.key, required this.index, this.size = 28, this.initial, this.color});
+  const PlayerBadge(
+      {super.key,
+      required this.index,
+      this.size = 28,
+      this.initial,
+      this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -980,12 +1582,17 @@ class PlayerBadge extends StatelessWidget {
         width: size,
         height: size,
         child: CustomPaint(
-          painter: PlayerShapePainter(PlayerPalette.shape(index), c, outline: Colors.white, outlineWidth: 1.5),
+          painter: PlayerShapePainter(PlayerPalette.shape(index), c,
+              outline: Colors.white, outlineWidth: 1.5),
           child: initial == null
               ? null
               : Center(
                   child: Text(initial!.characters.first.toUpperCase(),
-                      style: TextStyle(fontFamily: Fonts.display, fontSize: size * 0.5, height: 1, color: onColor(c))),
+                      style: TextStyle(
+                          fontFamily: Fonts.display,
+                          fontSize: size * 0.5,
+                          height: 1,
+                          color: onColor(c))),
                 ),
         ),
       ),

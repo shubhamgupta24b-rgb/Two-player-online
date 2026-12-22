@@ -12,14 +12,15 @@ function allow(socket) {                       // token bucket: 60 burst, 30/sec
   b.t -= 1; return true;
 }
 
-function attachSockets(io, rooms) {
+function attachSockets(io, rooms, accounts) {
   const sockets = new Map(); // userId -> socket
 
   io.use(async (socket, next) => {
     try {
-      const u = await verifyToken(socket.handshake.auth && socket.handshake.auth.token);
+      const u = await verifyToken(socket.handshake.auth && socket.handshake.auth.token, accounts);
       socket.data.user = { userId: u.uid, username: u.name, avatar: u.picture };
-      upsertUser(socket.data.user).catch(e => console.error('[db] upsert failed', e.message));
+      if (u.accountId) socket.data.user.accountId = u.accountId;   // only set for verified accounts
+      else upsertUser(socket.data.user).catch(e => console.error('[db] upsert failed', e.message));
       next();
     } catch { next(new Error('UNAUTHORIZED')); }
   });
@@ -55,12 +56,21 @@ function attachSockets(io, rooms) {
     if (old && old.id !== socket.id) { old.emit('error', { code: 'SESSION_REPLACED' }); old.disconnect(true); }
 
     const resumed = rooms.reconnect(userId);
-    if (resumed) { socket.join(resumed.code); sendGameState(resumed, userId); }
+    if (resumed) {
+      socket.join(resumed.code);
+      socket.emit('room_state', rooms.publicRoom(resumed));
+      sendGameState(resumed, userId);
+      if (resumed.status === 'finished') {
+        const result = registry.get(resumed.gameType).getResult(resumed.game);
+        socket.emit('game_finished', resumed.party ? { ...result, party: rooms.publicRoom(resumed).party } : result);
+      }
+    }
 
     // Wraps a handler: rate limit, validate, ack {ok,...} or {ok:false,error}
     const on = (event, fn) => socket.on(event, async (payload, cb) => {
       const ack = typeof cb === 'function' ? cb : () => {};
       try {
+        if (sockets.get(userId) !== socket) throw new GameError('SESSION_REPLACED');
         if (!allow(socket)) throw new GameError('RATE_LIMITED');
         ack({ ok: true, ...(await fn(payload || {})) });
       } catch (e) {
@@ -101,8 +111,8 @@ function attachSockets(io, rooms) {
       return {};
     });
     on('game_action', p => {
-      if (typeof p.type !== 'string' || p.type.length > 40 || !Number.isInteger(p.seq) || p.seq < 0
-        || (p.payload !== undefined && (typeof p.payload !== 'object' || p.payload === null)))
+      if (typeof p.type !== 'string' || p.type.length > 40 || !Number.isSafeInteger(p.seq) || p.seq < 0
+        || (p.payload !== undefined && (typeof p.payload !== 'object' || p.payload === null || Array.isArray(p.payload))))
         throw new GameError('INVALID_PAYLOAD');
       const { response } = rooms.gameAction(userId, p);
       return { response: response || null };
@@ -127,5 +137,12 @@ function attachSockets(io, rooms) {
       rooms.markDisconnected(userId);
     });
   });
+
+  // An account was deleted or signed out everywhere: drop its live connection.
+  const kickAccount = accountId => {
+    const s = sockets.get(accountId);
+    if (s) { s.emit('error', { code: 'UNAUTHORIZED' }); s.disconnect(true); }
+  };
+  return { kickAccount };
 }
 module.exports = { attachSockets };

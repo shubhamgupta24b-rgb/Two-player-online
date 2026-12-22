@@ -1,9 +1,13 @@
-package com.example.multiplayer_game
+package com.shubhamgupta.partygames
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
-import io.flutter.embedding.android.FlutterActivity
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowInsetsControllerCompat
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -11,7 +15,7 @@ import java.io.File
 /// Plays the game music (looping, MediaPlayer) and sound effects (SoundPool) that the Dart
 /// side synthesises as WAV bytes (lib/core/audio/game_audio.dart). Each sound is sent once
 /// and kept in the cache folder; later calls only name it.
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var music: MediaPlayer? = null
     private var musicVolume = 0.6f
     private val pool: SoundPool = SoundPool.Builder()
@@ -42,6 +46,21 @@ class MainActivity : FlutterActivity() {
     private fun applyHaptics(v: android.view.View = window.decorView) {
         v.isHapticFeedbackEnabled = hapticsOn
         if (v is android.view.ViewGroup) for (i in 0 until v.childCount) applyHaptics(v.getChildAt(i))
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // Edge-to-edge (Android 15+ default, backported by androidx.activity): the app draws
+        // behind transparent system bars; Flutter SafeArea/MediaQuery padding keeps content
+        // clear of them. The dark style gives light icons on the app's dark backgrounds.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        super.onCreate(savedInstanceState)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
