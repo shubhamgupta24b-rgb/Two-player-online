@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>@@NAME@@</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,@@FONT@@)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#c3d0dc;overflow:hidden;color:#33475b;font-family:Barlow,sans-serif;user-select:none;-webkit-user-select:none}
+#g{position:relative;height:100%;max-width:480px;margin:auto;overflow:hidden;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#fx:focus{outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #33475b;outline-offset:2px}
+.i{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));width:48px;height:48px;display:grid;place-items:center}.i svg{width:28px;height:28px}
+#home{left:6px}#snd{right:6px}.menu #snd{bottom:auto;top:8px}
+#hud{position:absolute;inset:max(12px,env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#left{width:120px}#pc{position:relative;height:30px;border-radius:6px;background:#33475b;overflow:hidden;color:#fff;font-size:21px;line-height:29px;text-align:center}
+#fill{position:absolute;inset:0 auto 0 0;background:#3b8cff;transition:width .3s}#mine{position:relative}
+#ko{display:flex;align-items:center;gap:6px;margin:6px 0 0 4px;font-size:21px}#ko svg{width:20px;height:20px}
+#board{list-style:none;margin:0;padding:0;width:172px;position:relative;height:130px;color:#fff;font-size:16px}
+#board li{display:flex;gap:6px;height:23px;line-height:23px;padding:0 7px;border-radius:5px;min-width:132px;position:absolute;right:0;top:0;transition:width .35s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;white-space:nowrap}#board span{flex:1}#board em{font-style:normal}#board b{opacity:.8}#board img{width:22px;height:22px;margin:0 -2px}
+#clock{position:absolute;left:2px;top:50%;font-size:22px;transform:translateY(-50%) rotate(90deg);opacity:.75;pointer-events:none;font-variant-numeric:tabular-nums}#clock.hot{color:#e23b2e;opacity:1}
+h1{position:absolute;left:0;right:0;top:13%;margin:0;text-align:center;font-size:78px;line-height:.88;color:#fff;pointer-events:none;-webkit-text-stroke:10px #33475b;paint-order:stroke fill}
+#pick{position:absolute;left:0;right:0;bottom:128px;display:flex;align-items:center;justify-content:center;gap:10px}#pick::before{content:'';position:absolute;width:176px;height:176px;border-radius:50%;background:#fff;box-shadow:0 6px 0 #8fa3b5}#face{position:relative;inset:auto;width:150px;height:150px;margin:13px;cursor:pointer}#pick button{position:relative;width:56px;height:72px;display:grid;place-items:center;filter:drop-shadow(0 2px 0 #fff)}#pick svg{width:34px;height:34px}
+#bar{position:absolute;left:16px;right:16px;bottom:max(34px,env(safe-area-inset-bottom));display:flex;gap:12px;justify-content:center;pointer-events:none}#bar button{pointer-events:auto;height:64px;padding:0 26px;font-size:27px;background:#fff;border-radius:12px;box-shadow:0 5px 0 #8fa3b5}
+#bar .go{--e:9px;position:relative;height:76px;padding:0 34px;margin-bottom:9px;display:flex;align-items:center;gap:12px;font-size:36px;color:#fff;border-radius:18px;background:var(--land) var(--tile) center/150px;box-shadow:0 3px 0 var(--rim),0 calc(var(--e) + 3px) 0 var(--side),0 calc(var(--e) + 9px) 0 rgba(51,71,91,.22);transition:transform .07s,box-shadow .07s;animation:rise .42s cubic-bezier(.2,1.5,.4,1)}
+#bar .go span{-webkit-text-stroke:8px var(--side);paint-order:stroke fill}#bar .go svg{width:36px;height:36px;overflow:visible;fill:none;stroke:#fff;stroke-width:3.600;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 0 var(--side)) drop-shadow(2px 0 0 var(--side)) drop-shadow(-2px 0 0 var(--side)) drop-shadow(0 2px 0 var(--side)) drop-shadow(0 -2px 0 var(--side))}
+#bar .go:active{--e:0px;transform:translateY(9px);box-shadow:0 3px 0 var(--rim),0 3px 0 var(--side),0 4px 0 rgba(51,71,91,.22)}#bar .go:active svg{transform:rotate(60deg)}
+@keyframes rise{from{transform:translateY(60px) scale(.7);opacity:0}}
+#bar{align-items:center}
+#bar button:not(.go):active{transform:translateY(4px);box-shadow:0 1px 0 #1f5fb8}#bar.mid{bottom:calc(50% - 34px)}
+#end,#end2{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:84px;line-height:1;color:#fff;-webkit-text-stroke:10px #33475b;paint-order:stroke fill;pointer-events:none;opacity:0;transform:scale(.6)}
+#end small{display:block;font-size:30px;margin-top:10px;-webkit-text-stroke-width:8px}#end i,#end2 i{font-style:normal;font-size:1.4em;margin:0 .22em}.score{-webkit-text-stroke-color:#fff!important}
+.duel #end{top:62%}#end2{top:auto;bottom:62%;transform:rotate(180deg) scale(.6)}
+#end.on{opacity:1;transform:none;transition:opacity .12s,transform .3s cubic-bezier(.2,1.6,.4,1)}#end2.on{opacity:1;transform:rotate(180deg);transition:opacity .12s,transform .3s cubic-bezier(.2,1.6,.4,1)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:620px){#pick{bottom:100px}#pick::before{width:136px;height:136px}#face{width:112px;height:112px}h1{font-size:60px;-webkit-text-stroke-width:8px}#end,#end2{font-size:62px;-webkit-text-stroke-width:8px}#bar button{height:54px;font-size:23px}#bar .go{height:62px;font-size:30px;padding:0 26px}}
+@media(prefers-reduced-motion:reduce){#end.on,#end2.on{transition:none}#bar .go{animation:none}}
+</style></head><body><main id="g">
+<canvas id="fx" tabindex="0" role="application" aria-label="Board. Drag to steer, or use the arrow keys."></canvas>
+<h1 id="title">@@TITLE@@</h1>
+<div id="pick"><button id="prev" aria-label="Previous character"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg></button><canvas id="face" role="img"></canvas><button id="next" aria-label="Next character"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="m9 4 8 8-8 8"/></svg></button></div>
+<div id="hud" hidden><div id="left"><div id="pc"><i id="fill"></i><span id="mine"></span></div><div id="ko" aria-label="Knocked out"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#33475b" d="M12 2C6.500 2 3 5.700 3 10.500c0 3 1.500 5 3.500 6.300V21h11v-4.200c2-1.300 3.500-3.300 3.500-6.300C21 5.700 17.500 2 12 2z"/><circle cx="8.300" cy="11" r="2.300" fill="#fff"/><circle cx="15.700" cy="11" r="2.300" fill="#fff"/><path stroke="#fff" stroke-width="1.600" d="M10.200 17.500V21M13.800 17.500V21"/></svg><span id="kills">0</span></div></div><ol id="board"></ol></div>
+<span id="clock" role="timer" hidden></span>
+<button class="i" id="home" aria-label="Leave" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 4-8 8 8 8"/></svg></button>
+<button class="i" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path id="wav" d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12"/></svg></button>
+<div id="end"></div><div id="end2" aria-hidden="true"></div><div id="bar"></div><p class="sr" id="say" role="status"></p>
+</main><script>
+@@AUDIO@@
+@@SKINS@@
+@@JS@@
+</script></body></html>
