@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Crush It</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,@@FONT@@)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1a1420;overflow:hidden;color:#fff;font-family:Barlow,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#g{position:relative;height:100%;max-width:480px;margin:auto;overflow:hidden;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#fx:focus{outline:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.i{position:absolute;top:max(6px,env(safe-area-inset-top));width:48px;height:48px;display:grid;place-items:center}.i svg{width:30px;height:30px;filter:drop-shadow(0 3px 0 #2a1026)}
+#home{left:6px}#snd{right:6px}
+h1{position:absolute;left:0;right:0;top:50%;transform:translateY(-52%);margin:0;text-align:center;font-size:128px;line-height:.8;-webkit-text-stroke:14px #2a1026;paint-order:stroke fill;pointer-events:none}
+h1 span{display:block;transform:scaleY(.62);transform-origin:top;font-size:1.36em}
+#end{position:absolute;inset:0;pointer-events:none}#end.flip{transform:rotate(180deg)}
+#word{position:absolute;left:0;right:0;top:17%;text-align:center;font-size:112px;line-height:1;-webkit-text-stroke:14px #2a1026;paint-order:stroke fill;opacity:0;transform:scale(2.2)}
+#end.on #word{opacity:1;transform:none;transition:opacity .1s,transform .24s cubic-bezier(.3,1.5,.5,1)}
+#end.flat #word{transform:scale(1.12,.42)}
+#bar{position:absolute;left:14px;right:14px;bottom:max(34px,env(safe-area-inset-bottom));display:flex;gap:14px;justify-content:center;align-items:center}
+#bar button{white-space:nowrap;pointer-events:auto;height:78px;padding:0 24px;font-size:30px;border-radius:12px;background:#4a5570;border:5px solid #2a1026;box-shadow:inset 0 4px 0 #7b89a8,0 9px 0 #2a1026;transition:transform .05s,box-shadow .05s}
+#bar .go{padding:0 34px;font-size:40px;color:#2a1026;background:#ffc62e;box-shadow:inset 0 5px 0 #ffe899,inset 0 -7px 0 #f09a12,0 9px 0 #2a1026;animation:drop .34s cubic-bezier(.3,1.5,.5,1)}
+#bar button:active{transform:translateY(8px) scaleY(.94);box-shadow:inset 0 4px 0 #0002,0 1px 0 #2a1026}
+@keyframes drop{from{transform:translateY(-120px) scaleY(1.3);opacity:0}}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:350px){h1{font-size:84px}#word{font-size:86px}#bar button{font-size:23px;padding:0 13px;height:64px}#bar .go{font-size:31px;padding:0 18px}#bar{gap:10px}}
+@media(prefers-reduced-motion:reduce){#end.on #word{transition:none}#bar .go{animation:none}}
+</style></head><body><main id="g">
+<canvas id="fx" tabindex="0" role="application" aria-label="Two presses. Tap your half as fast as you can. Keyboard: Space for the near player, Enter for the far player."></canvas>
+<h1 id="title">Crush<span>It</span></h1>
+<div id="end"><div id="word"></div><div id="bar"></div></div>
+<button class="i" id="home" aria-label="Back to start" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg></button>
+<button class="i" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path id="wav" d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12"/></svg></button>
+<p class="sr" id="say" role="status"></p>
+</main><script>
+@@AUDIO@@
+@@FOOD@@
+@@PROPS@@
+@@JS@@
+</script></body></html>
