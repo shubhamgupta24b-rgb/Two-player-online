@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Battleship</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,@@FONT@@)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#06141a;overflow:hidden;color:#eef3f0;font-family:Barlow,sans-serif;user-select:none;-webkit-user-select:none}
+#g{position:relative;height:100%;max-width:480px;margin:auto;overflow:hidden;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#top{position:absolute;inset:0 0 auto;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;pointer-events:none}
+h1{font-size:24px;margin:0;letter-spacing:.01em;text-shadow:0 2px 0 #06141a}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+button:focus-visible,#fx:focus-visible{outline:3px solid #ffd9a0;outline-offset:-3px}
+.i{width:48px;height:48px;display:grid;place-items:center}.i svg{width:24px;height:24px}
+#bar{position:absolute;left:16px;right:16px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;pointer-events:none}
+#bar button{height:60px;min-width:60px;font-size:24px;display:flex;align-items:center;justify-content:center;gap:10px;background:#1a3139;border-radius:8px;box-shadow:0 4px 0 #07151b}
+#bar .go{background:#ff5a1f;color:#1b0a02;padding:0 38px;box-shadow:0 4px 0 #8f2a07}
+#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #07151b}
+#bar svg{width:28px;height:28px}
+#end{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:64px;line-height:1;text-shadow:0 4px 0 #06141a;pointer-events:none;opacity:0;transform:scale(1.5)}
+#end.on{opacity:1;transform:none;transition:opacity .18s,transform .28s cubic-bezier(.2,1.4,.4,1)}
+#pass{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .16s,transform .16s}#pass.on{opacity:1;transform:none;transition:opacity .16s,transform .3s cubic-bezier(.2,1.5,.4,1)}
+#pass b{font-size:76px;line-height:1}
+#peek{position:absolute;left:0;bottom:0;width:88px;height:210px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:620px){#top{height:44px}h1{font-size:21px}#bar button{height:52px}#peek{width:72px;height:150px}#end{font-size:50px;top:9%}}
+@media(prefers-reduced-motion:reduce){#end.on{transition:none}}
+</style></head><body><main id="g">
+<canvas id="sea" aria-hidden="true"></canvas>
+<canvas id="fx" tabindex="0" role="application" aria-label="Enemy sea. Arrow keys aim, Enter fires."></canvas>
+<button id="peek" aria-label="Hold to see your fleet" hidden></button>
+<header id="top"><button class="i" id="home" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 4-8 8 8 8"/></svg></button><h1>Battleship</h1>
+<button class="i" id="snd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path id="wav" d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12"/></svg></button></header>
+<div id="end"></div>
+<div id="pass"><b id="who"></b></div>
+<div id="bar"></div><p class="sr" id="say" role="status"></p>
+</main><script>
+@@AUDIO@@
+@@JS@@
+</script></body></html>
