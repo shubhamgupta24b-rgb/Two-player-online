@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-labelledby="title description" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Big Bite</title>
+  <desc id="description">The doughnut approaches the exposed pink ribbon before the watermelon can seal it.</desc>
+  <defs>
+    <pattern id="seed" width="36" height="34" patternUnits="userSpaceOnUse">
+      <path d="M10 12q6-1 5 4-3 5-6 3-3-2 1-7Zm21 12q5 0 3 3-2 4-4 1-1-2 1-4Z" fill="#b24166" opacity=".50" />
+    </pattern>
+    <pattern id="sprinkle" width="39" height="33" patternUnits="userSpaceOnUse">
+      <path d="M7 9l5 2m13 12 4-3m4-14 3 2" stroke="#c0e4ff" stroke-width="2.7" opacity=".74" />
+      <path d="M15 21l3 3m7-13 2-3" stroke="#f9bdac" stroke-width="2.5" opacity=".67" />
+    </pattern>
+  </defs>
+  <defs>
+    <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse">
+      <path d="M17 0H0v17" fill="none" stroke="#b9d5e6" stroke-width="1" opacity="0.75" />
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="360" height="240" fill="#eaf4f5" />
+  <rect x="0" y="0" width="360" height="240" fill="url(#grid)" />
+  <path d="M-8-10h105q25 52 2 98-11 32 9 55-24 63 0 107H-8Z" fill="#f9859b" stroke="#6fa65b" stroke-width="3" />
+  <path d="M-8-10h105q25 52 2 98-11 32 9 55-24 63 0 107H-8Z" fill="url(#seed)" />
+  <path d="M303-12h65v258h-89q-15-43 10-74 18-26-2-55-11-33 7-65Z" fill="#77a8ee" stroke="#e7ad79" stroke-width="3" />
+  <path d="M303-12h65v258h-89q-15-43 10-74 18-26-2-55-11-33 7-65Z" fill="url(#sprinkle)" />
+  <path d="M105 82q75-63 132-20 49 40 0 77-34 29-87 25l-47-9Z" fill="#ffced7" opacity=".73" />
+  <path d="M102 82q77-66 130-24 49 38 7 77-40 30-77 28" fill="none" stroke="#5c486f" stroke-width="16" transform="translate(1 4)" opacity=".24" />
+  <path d="M102 82q77-66 130-24 49 38 7 77-40 30-77 28" fill="none" stroke="#ae5077" stroke-width="13" />
+  <path d="M102 82q77-66 130-24 49 38 7 77-40 30-77 28" fill="none" stroke="#f83e8c" stroke-width="9.5" />
+  <path d="M102 82q77-66 130-24 49 38 7 77-40 30-77 28" fill="none" stroke="#ffd4d8" stroke-width="2.4" transform="translate(0 -2)" opacity=".78" />
+  <g transform="translate(255 112) rotate(5) scale(1.02)">
+    <ellipse cx="5" cy="11" rx="43" ry="33" fill="#2e4965" opacity=".25" />
+    <path d="M-41 1q-1-30 40-33Q43-31 41 2v7q-6 27-43 27-33-1-39-25Zm29-1c0 11 24 10 24 0S-12-10-12 0Z" fill="#ad613a" stroke="#493542" stroke-width="4.7" fill-rule="evenodd" />
+    <path d="M-38-4q1-22 22-28 25-6 40 4t14 26q-2 11-16 10-4 8-15 8-10 0-14-5-13 7-21 2-9-4-10-17Zm24 0c-1 10 27 10 27 0 0-11-26-11-27 0Z" fill="#4d8fe8" stroke="#2b4b88" stroke-width="2.8" fill-rule="evenodd" />
+    <path d="M-29-14q7-9 16-11m-4 21q4 5 10 6" fill="none" stroke="#9cdbfa" stroke-width="3.6" />
+    <path d="M-29 0l4-3m6-16 5 2m11-9 5 2m11 2 5 3m10 5 4 3m-14 10 6-1m-2 11 4-2m-31 2 4 3m-22-6 3 4" stroke="#ffedaf" stroke-width="3.1" fill="none" />
+    <path d="M-16-11l-4 3m26-16 4 4m26 14-5 2" stroke="#ffadca" stroke-width="2.8" fill="none" />
+  </g>
+  <g transform="translate(151 162) rotate(-100) scale(1.01)">
+    <path d="M-40 17q-6 17 16 24 28 9 65-2l10-17-22-13Z" fill="#714055" opacity=".28" transform="translate(4 6)" />
+    <path d="M-45 12-5-48q9-11 17 1l39 60q8 15-9 29-25 21-70 9-29-9-17-39Z" fill="#267f45" stroke="#352238" stroke-width="4.8" />
+    <path d="M-42 16q13 24 51 23 29-2 41-21l-2 10Q27 50-6 48q-31-1-36-23Z" fill="#5fbf54" />
+    <path d="M-43 13-5-48q8-9 15 1l39 59q-5 15-26 22-39 11-62-5-9-6-4-16Z" fill="#fff2a9" stroke="#3b263a" stroke-width="3.2" />
+    <path d="M-40 13-5-45q5-8 12 0l38 57q-9 14-30 18-32 7-53-8Z" fill="#ff596f" />
+    <path d="M13-37 44 10q-4 9-19 14Z" fill="#e84a61" />
+    <path d="M-29 10-5-31" fill="none" stroke="#ffafb2" stroke-width="4.1" />
+    <path d="M-13 2q2-9 6-8 4 1 2 7-2 7-6 6-4-1-2-5Zm8-19q5-8 9-2 3 6-2 9-7 0-7-7ZM10 5q5-8 9-3 2 5-4 10-5 3-5-7Zm8-19q4-1 7 6 1 5-4 6-5-1-3-12ZM-8 19q3-7 7-5 3 3-1 8-5 4-6-3Z" fill="#40233e" />
+  </g>
+  <g transform="translate(193 143)">
+    <path d="M12 -11l-10 6" fill="none" stroke="#5c92c6" stroke-width="4" />
+    <path d="M20 -2l-10 6" fill="none" stroke="#5c92c6" stroke-width="4" />
+  </g>
+</svg>

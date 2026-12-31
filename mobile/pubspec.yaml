@@ -16,9 +16,14 @@ dev_dependencies:
   flutter_lints: ^4.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/gallery/
   # Bundled OFL fonts (licences in assets/fonts/OFL-*.txt). Nunito static weights come from
   # Fontsource's build of the Google Fonts family (Latin subset).
   fonts:
+    - family: Barlow Condensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
     - family: Lilita One
       fonts:
         - asset: assets/fonts/LilitaOne-Regular.ttf

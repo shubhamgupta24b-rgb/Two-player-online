@@ -72,15 +72,17 @@ void main() {
   const sizes = {'small phone': Size(320, 568), 'phone': Size(411, 914), 'tablet': Size(800, 1280)};
 
   testWidgets('hub lists all games with their player counts', (tester) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(const MaterialApp(home: LocalGamesHubScreen()));
-    expect(find.text('2–6 players').evaluate(), isNotEmpty, reason: 'player counts on the tiles');
+    expect(find.bySemanticsLabel(RegExp('2–6 players')).evaluate(), isNotEmpty, reason: 'tiles say who can play');
     for (final t in ['Guess the Person', ...localGames.map((g) => g.title)]) {
       await tester.scrollUntilVisible(find.text(t), 100, scrollable: find.byType(Scrollable).first);
       expect(find.text(t), findsOneWidget);
     }
     await tester.scrollUntilVisible(find.text('SOLO GAMES'), -100, scrollable: find.byType(Scrollable).first); // the list is long: scroll back up to it
     expect(find.text('SOLO GAMES'), findsOneWidget);
-    expect(find.text('SOLO').evaluate(), isNotEmpty);
+    expect(find.bySemanticsLabel(RegExp('SOLO')).evaluate(), isNotEmpty);
+    semantics.dispose();
   });
 
   testWidgets('player count picker only offers what a game supports', (tester) async {

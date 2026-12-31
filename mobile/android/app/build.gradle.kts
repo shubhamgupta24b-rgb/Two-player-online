@@ -38,7 +38,7 @@ android {
 
     defaultConfig {
         applicationId = if (flatApp) "com.shubhamgupta.partygames.flat" else "com.shubhamgupta.partygames"
-        manifestPlaceholders["appLabel"] = if (flatApp) "Party Games Flat" else "Party Games"
+        manifestPlaceholders["appLabel"] = if (flatApp) "RivalRooms Flat" else "RivalRooms"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

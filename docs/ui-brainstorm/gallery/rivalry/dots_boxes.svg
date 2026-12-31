@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-labelledby="title description" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Dots &amp; Boxes</title>
+  <desc id="description">The fresh blue edge claims two boxes beside red’s two squares.</desc>
+  <rect x="0" y="0" width="360" height="240" fill="#fff1d4" />
+  <g transform="rotate(5 180 120)">
+    <path d="M0 -17h360" fill="none" stroke="#ccbe9e" stroke-width="1.1" />
+    <path d="M0 62h360" fill="none" stroke="#ccbe9e" stroke-width="1.1" />
+    <path d="M0 141h360" fill="none" stroke="#ccbe9e" stroke-width="1.1" />
+    <path d="M0 220h360" fill="none" stroke="#ccbe9e" stroke-width="1.1" />
+    <path d="M0 299h360" fill="none" stroke="#ccbe9e" stroke-width="1.1" />
+    <rect x="84" y="62" width="79" height="79" fill="#c2ddec" />
+    <circle cx="123.5" cy="101.5" r="11.296999999999999" fill="#3475a3" />
+    <rect x="163" y="62" width="79" height="79" fill="#c2ddec" />
+    <circle cx="202.5" cy="101.5" r="11.296999999999999" fill="#3475a3" />
+    <rect x="5" y="62" width="79" height="79" fill="#eab8a4" />
+    <g transform="translate(44.5 101.5) scale(1.3166666666666667)">
+      <path d="M0-10 11 9h-22Z" fill="#ad5f4e" />
+    </g>
+    <rect x="5" y="141" width="79" height="79" fill="#eab8a4" />
+    <g transform="translate(44.5 180.5) scale(1.3166666666666667)">
+      <path d="M0-10 11 9h-22Z" fill="#ad5f4e" />
+    </g>
+    <path d="M84 62 163 62" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M163 62 242 62" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M84 141 163 141" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M163 141 242 141" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M84 62 84 141" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M242 62 242 141" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M5 62 84 62" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M5 141 84 141" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M5 62 5 141" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M5 141 5 220" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M5 220 84 220" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M84 141 84 220" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <path d="M84 220 163 220" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M242 -17 321 -17" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M321 62 321 141" fill="none" stroke="#3475a3" stroke-width="5.372000000000001" />
+    <path d="M242 141 321 141" fill="none" stroke="#ad5f4e" stroke-width="5.372000000000001" />
+    <circle cx="5" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="84" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="163" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="242" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="321" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="400" cy="-17" r="4.582" fill="#3b4947" />
+    <circle cx="5" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="84" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="163" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="242" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="321" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="400" cy="62" r="4.582" fill="#3b4947" />
+    <circle cx="5" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="84" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="163" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="242" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="321" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="400" cy="141" r="4.582" fill="#3b4947" />
+    <circle cx="5" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="84" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="163" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="242" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="321" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="400" cy="220" r="4.582" fill="#3b4947" />
+    <circle cx="5" cy="299" r="4.582" fill="#3b4947" />
+    <circle cx="84" cy="299" r="4.582" fill="#3b4947" />
+    <circle cx="163" cy="299" r="4.582" fill="#3b4947" />
+    <circle cx="242" cy="299" r="4.582" fill="#3b4947" />
+    <circle cx="321" cy="299" r="4.582" fill="#3b4947" />
+    <circle cx="400" cy="299" r="4.582" fill="#3b4947" />
+    <path d="M163 62v79" fill="none" stroke="#f4d78a" stroke-width="21.330000000000002" />
+    <path d="M163 62v79" fill="none" stroke="#2774b5" stroke-width="12.245" />
+    <circle cx="163" cy="62" r="5.925" fill="#28649a" />
+    <circle cx="163" cy="141" r="7.109999999999999" fill="#28649a" />
+  </g>
+  <g transform="translate(152 125)">
+    <path d="M8 17l7 11" fill="none" stroke="#2b6b9c" stroke-width="3.4" />
+    <path d="M24 7l14 4" fill="none" stroke="#2b6b9c" stroke-width="3.4" />
+  </g>
+</svg>

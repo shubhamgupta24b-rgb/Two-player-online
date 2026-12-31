@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-labelledby="title description" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Block Party</title>
+  <desc id="description">Red’s trail and blue’s intercept converge on the same opening.</desc>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M22 0H0v22" fill="none" stroke="#c3d6e6" stroke-width="1" opacity="0.68" />
+    </pattern>
+  </defs>
+  <defs>
+    <pattern id="red" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M0 0h22v22H0zm22 22h22v22H22z" fill="#ffb09c" opacity=".37" />
+    </pattern>
+    <pattern id="blue" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M0 0h22v22H0zm22 22h22v22H22z" fill="#a5cafa" opacity=".39" />
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="360" height="240" fill="#eff6fa" />
+  <rect x="0" y="0" width="360" height="240" fill="url(#grid)" />
+  <path d="M-6-5h113v39h-15v47H69v45H44v121H-6Z" fill="#ed786b" stroke="#7e78a4" stroke-width="2.3" />
+  <path d="M-6-5h113v39h-15v47H69v45H44v121H-6Z" fill="url(#red)" />
+  <path d="M287-2h81v248H245v-54h40Z" fill="#6699e7" stroke="#7e78a4" stroke-width="2.3" />
+  <path d="M287-2h81v248H245v-54h40Z" fill="url(#blue)" />
+  <path d="M96 56h119v63H129" fill="none" stroke="#5c486f" stroke-width="16" transform="translate(1 4)" opacity=".24" />
+  <path d="M96 56h119v63H129" fill="none" stroke="#a1415e" stroke-width="13" />
+  <path d="M96 56h119v63H129" fill="none" stroke="#f58f84" stroke-width="9.5" />
+  <path d="M96 56h119v63H129" fill="none" stroke="#ffe1d2" stroke-width="2.4" transform="translate(0 -2)" opacity=".78" />
+  <path d="M307 187h-89v-53h-41" fill="none" stroke="#5c486f" stroke-width="16" transform="translate(1 4)" opacity=".24" />
+  <path d="M307 187h-89v-53h-41" fill="none" stroke="#4d71b2" stroke-width="13" />
+  <path d="M307 187h-89v-53h-41" fill="none" stroke="#8db9ee" stroke-width="9.5" />
+  <path d="M307 187h-89v-53h-41" fill="none" stroke="#e0effa" stroke-width="2.4" transform="translate(0 -2)" opacity=".78" />
+  <g transform="translate(182 119) rotate(180) scale(0.7)">
+    <path d="M10 0-9 10-5 0-9-10Z" fill="#ad4455" />
+  </g>
+  <g transform="translate(179 134) rotate(180) scale(0.7)">
+    <path d="M10 0-9 10-5 0-9-10Z" fill="#496eab" />
+  </g>
+  <g transform="translate(121 113) rotate(-9) scale(0.97)">
+    <path d="M-41 30 7 20l50 19-25 18-36 2-41-15Z" fill="#324771" opacity=".29" />
+    <path d="M0-45 45-23v45L0 46l-45-23v-46Z" fill="#ce4f4b" stroke="#633848" stroke-width="5" />
+    <path d="M0-42l42 21L0 2l-42-23Z" fill="#ffb6a0" />
+    <path d="M-42-18 0 6v37l-42-22Z" fill="#f47967" />
+    <path d="m-38-21 38 22 38-22M0 5v35" fill="none" stroke="#ffe3d2" stroke-width="3" />
+    <path d="M-33-11v22l9 5" fill="none" stroke="#ffe3d2" stroke-width="4.2" opacity=".55" />
+    <path d="m36 6-1 12-9 6" fill="none" stroke="#633848" stroke-width="2.4" opacity=".3" />
+  </g>
+  <g transform="translate(225 151) rotate(7) scale(1.05)">
+    <path d="M-41 30 7 20l50 19-25 18-36 2-41-15Z" fill="#324771" opacity=".29" />
+    <path d="M0-45 45-23v45L0 46l-45-23v-46Z" fill="#3270c8" stroke="#29447a" stroke-width="5" />
+    <path d="M0-42l42 21L0 2l-42-23Z" fill="#a6cdfa" />
+    <path d="M-42-18 0 6v37l-42-22Z" fill="#699ff0" />
+    <path d="m-38-21 38 22 38-22M0 5v35" fill="none" stroke="#d9effe" stroke-width="3" />
+    <path d="M-33-11v22l9 5" fill="none" stroke="#d9effe" stroke-width="4.2" opacity=".55" />
+    <path d="m36 6-1 12-9 6" fill="none" stroke="#29447a" stroke-width="2.4" opacity=".3" />
+  </g>
+</svg>

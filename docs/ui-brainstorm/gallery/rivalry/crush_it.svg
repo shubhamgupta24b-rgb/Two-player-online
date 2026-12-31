@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 360 240" role="img" aria-labelledby="title description" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Crush It</title>
+  <desc id="description">Blue reaches the last fold while red still has a rounded can.</desc>
+  <defs>
+    <pattern id="hazard" width="23" height="23" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <rect width="23" height="23" fill="#ffd250" />
+      <path d="M0 0h10v23H0Z" fill="#2d293c" />
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="360" height="240" fill="#3977db" />
+  <path d="M179 0h181v240H179Z" fill="#d9675f" />
+  <rect x="10" y="0" width="27" height="230" fill="#285fb7" />
+  <rect x="323" y="0" width="19" height="230" fill="#ba534f" />
+  <rect x="174" y="0" width="12" height="220" fill="#33475e" />
+  <rect x="175" y="0" width="8" height="220" fill="url(#hazard)" />
+  <rect x="0" y="192" width="360" height="35" fill="#8591a7" stroke="#252942" stroke-width="4" />
+  <rect x="7" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="41" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="75" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="109" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="143" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="177" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="211" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="245" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="279" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="313" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <rect x="347" y="202" width="22" height="8" fill="#343b50" rx="3" />
+  <path d="M0 216h360" fill="none" stroke="#c3c9cb" stroke-width="2.1" />
+  <rect x="0" y="222" width="360" height="19" fill="url(#hazard)" />
+  <rect x="163" y="0" width="31" height="188" fill="#303b52" />
+  <rect x="174" y="0" width="8" height="188" fill="url(#hazard)" />
+  <g transform="translate(80 175) scale(1.2)">
+    <ellipse cx="3" cy="9" rx="48" ry="7" fill="#182f58" opacity=".55" />
+    <path d="M-45-25q45-13 84 0l-5 10 15 7-8 10-24 4-13 6-51-7-8-9 13-9Z" fill="#e05a5b" stroke="#513142" stroke-width="4" />
+    <path d="M-38-15l17 5 22-4 27 3 11 8-29-1-13 8-28-5Z" fill="#f7dabb" />
+    <path d="M-42-1l18 3 15 2 17 4 25-8" fill="none" stroke="#ae394d" stroke-width="3" />
+    <ellipse cx="0" cy="-24" rx="40" ry="9" fill="#cddce0" stroke="#4b586a" stroke-width="3.7" />
+    <ellipse cx="1" cy="-25" rx="32" ry="4.5" fill="#f1f3e9" />
+    <ellipse cx="1" cy="-24" rx="8" ry="3" fill="#606d7a" />
+  </g>
+  <g transform="translate(273 179) scale(1.07)">
+    <ellipse cx="3" cy="9" rx="48" ry="7" fill="#182f58" opacity=".55" />
+    <path d="M-35-73q34-11 69 0v64q-32 17-69 0Z" fill="#df5559" stroke="#553746" stroke-width="4" />
+    <path d="M-32-54q29 10 64 0v16q-31 11-64 0Z" fill="#f5dbbd" />
+    <path d="M-24-36v21" fill="none" stroke="#f49186" stroke-width="4" />
+    <ellipse cx="0" cy="-73" rx="34" ry="9" fill="#cddce0" stroke="#4b586a" stroke-width="3.7" />
+    <ellipse cx="1" cy="-74" rx="26" ry="4.5" fill="#f1f3e9" />
+    <ellipse cx="1" cy="-73" rx="8" ry="3" fill="#606d7a" />
+  </g>
+  <g transform="translate(79 145) scale(1.14)">
+    <rect x="-33" y="-220" width="66" height="207" fill="#64798d" stroke="#233044" stroke-width="6" rx="3" />
+    <rect x="-17" y="-210" width="17" height="200" fill="#d6e0df" />
+    <rect x="8" y="-210" width="14" height="200" fill="#98b3c4" />
+    <rect x="-82" y="-34" width="164" height="39" fill="#a8b7c5" stroke="#342a40" stroke-width="6" rx="5" />
+    <rect x="-78" y="-11" width="156" height="12" fill="url(#hazard)" />
+    <path d="M-72-26h144" fill="none" stroke="#e4edf0" stroke-width="3" />
+    <circle cx="-65" cy="-19" r="3.6" fill="#474f61" />
+    <circle cx="65" cy="-19" r="3.6" fill="#474f61" />
+  </g>
+  <g transform="translate(273 108) scale(1.12)">
+    <rect x="-33" y="-220" width="66" height="207" fill="#64798d" stroke="#233044" stroke-width="6" rx="3" />
+    <rect x="-17" y="-210" width="17" height="200" fill="#d6e0df" />
+    <rect x="8" y="-210" width="14" height="200" fill="#98b3c4" />
+    <rect x="-82" y="-34" width="164" height="39" fill="#a8b7c5" stroke="#342a40" stroke-width="6" rx="5" />
+    <rect x="-78" y="-11" width="156" height="12" fill="url(#hazard)" />
+    <path d="M-72-26h144" fill="none" stroke="#e4edf0" stroke-width="3" />
+    <circle cx="-65" cy="-19" r="3.6" fill="#474f61" />
+    <circle cx="65" cy="-19" r="3.6" fill="#474f61" />
+  </g>
+  <g transform="translate(129 157) rotate(37) scale(0.64)">
+    <path d="M-15-22l-7-12M2-29l1-15m15 18 9-13M30-14l15-3" fill="none" stroke="#ffd49c" stroke-width="4.2" />
+  </g>
+</svg>

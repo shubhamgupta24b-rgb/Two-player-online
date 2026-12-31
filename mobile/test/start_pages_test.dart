@@ -13,7 +13,6 @@ import 'package:multiplayer_game/features/records/records_screen.dart';
 import 'package:multiplayer_game/features/local_games/local_games_hub_screen.dart';
 import 'package:multiplayer_game/features/local_games/shell/local_game_shell.dart';
 import 'package:multiplayer_game/features/login/login_screen.dart';
-import 'package:multiplayer_game/features/raja_mantri/rmcs_screen.dart';
 import 'package:multiplayer_game/features/splash/splash_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -57,8 +56,8 @@ void main() {
   testWidgets('first launch: splash -> login -> home with your name', (tester) async {
     final (auth, socket) = await pumpApp(tester, const SplashScreen(minShow: Duration.zero));
     await tester.pump(const Duration(milliseconds: 400)); // the splash fades in
-    expect(find.bySemanticsLabel('Party Games'), findsWidgets, reason: 'logo and name');
-    expect(find.text('Party Games'), findsOneWidget);
+    expect(find.bySemanticsLabel('RivalRooms'), findsWidgets, reason: 'logo and name');
+    expect(find.byType(LogoName), findsOneWidget);
     await bootSplash(tester);
     expect(find.byType(LoginScreen), findsOneWidget);
 
@@ -78,7 +77,7 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Hi, asha'), findsOneWidget);
+    expect(find.byKey(const Key('arena_play')), findsOneWidget);
     expect(auth.displayName, 'asha');
     expect(socket.connects.single, auth.token, reason: 'connects in the background');
   });
@@ -88,7 +87,7 @@ void main() {
     await bootSplash(tester);
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Hi, Ravi'), findsOneWidget);
+    expect(find.byKey(const Key('arena_play')), findsOneWidget);
     expect(socket.connects, ['dev:u1:Ravi']);
   });
 
@@ -134,13 +133,9 @@ void main() {
       final (auth, _) = await pumpApp(tester, const HomeScreen(), prefs: {'uid': 'u1', 'name': 'A very long player name'}, size: size);
       await tester.runAsync(auth.restore);
       await tester.pump();
-      expect(find.text('Offline'), findsOneWidget);
-      expect(find.text('Ready to play?'), findsOneWidget);
+      expect(find.byType(LogoName), findsOneWidget);
 
       Future<void> open(Finder target) async {
-        await tester.scrollUntilVisible(target, 120, scrollable: find.byType(Scrollable).first);
-        await tester.ensureVisible(target); // also scrolls the sideways featured row
-        await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
@@ -152,27 +147,27 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await openAndBack(find.text('Play on one phone'), LocalGamesHubScreen);
+      await open(find.byKey(const Key('arena_play')));
+      expect(find.text('2 player games'), findsOneWidget);
+      expect(find.image(const AssetImage('assets/gallery/air_hockey.png')), findsOneWidget);
+      await openAndBack(find.text('Air Hockey'), LocalGameShell);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       // Play online: a sheet with create, join and quick play.
       for (final (label, page) in const [('Create room', CreateRoomScreen), ('Join room', JoinRoomScreen), ('Quick play', QuickPlayScreen)]) {
-        await open(find.text('Play online'));
+        await open(find.text('Online'));
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
         expect(find.byType(page), findsOneWidget);
         Navigator.of(tester.element(find.byType(page))).pop();
         await tester.pumpAndSettle();
       }
-      await openAndBack(find.text('My records'), RecordsScreen);
-      await openAndBack(find.text('Memory'), LocalGameShell);
-      // Featured games scroll sideways.
-      await tester.dragUntilVisible(find.text('Raja Mantri'), find.byType(ListView).last, const Offset(-150, 0));
-      await openAndBack(find.text('Raja Mantri'), RmcsMenuScreen);
-      await openAndBack(find.text('See all'), LocalGamesHubScreen);
+      await openAndBack(find.byKey(const Key('home_cup')), RecordsScreen);
+      await open(find.byKey(const Key('home_account')));
       await openAndBack(find.text('Privacy'), PrivacyScreen);
-      // No server addresses on screen: just the connection pill.
-      expect(find.textContaining('Server: '), findsNothing);
-      await tester.scrollUntilVisible(find.text('Same Wi-Fi'), -120, scrollable: find.byType(Scrollable).first);
-      expect(find.text('Same Wi-Fi'), findsOneWidget);
+      await open(find.byKey(const Key('home_account')));
+      await openAndBack(find.text('All games'), LocalGamesHubScreen);
+      expect(find.text('Wi-Fi'), findsOneWidget);
     });
   }
 }

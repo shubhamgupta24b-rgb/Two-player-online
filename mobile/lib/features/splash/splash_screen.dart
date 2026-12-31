@@ -56,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final fade = CurvedAnimation(parent: _intro, curve: const Interval(0, 0.33, curve: Curves.easeOut)); // 360 ms
-    final t = context.tk;
+
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
@@ -66,11 +66,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               child: FadeTransition(
                 opacity: fade,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const AppLogo(size: 200),
-                  const SizedBox(height: 24),
-                  Text('Party Games', textAlign: TextAlign.center, style: t.styles.h1.copyWith(color: t.onBg)),
-                  const SizedBox(height: 6),
-                  Text('One phone or many · play anywhere', textAlign: TextAlign.center, style: t.styles.body.copyWith(color: t.onBgMuted)),
+                  const LogoIcon(size: 128),
+                  const SizedBox(height: 20),
+                  const LogoName(height: 96),
                   const SizedBox(height: 28),
                   // A spinner only when loading takes longer than a second.
                   SizedBox(

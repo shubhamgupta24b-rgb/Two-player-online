@@ -64,14 +64,16 @@ class HelpButton extends StatelessWidget {
 /// Match wins are tallied for as long as the players stay on this screen.
 class LocalGameShell extends StatefulWidget {
   final LocalGameInfo game;
-  const LocalGameShell({super.key, required this.game});
+  final int? initialPlayers;
+  final bool initialTeams;
+  const LocalGameShell({super.key, required this.game, this.initialPlayers, this.initialTeams = false});
   @override
   State<LocalGameShell> createState() => _LocalGameShellState();
 }
 
 class _LocalGameShellState extends State<LocalGameShell> {
   final _names = <int, String>{}; // names typed on the intro, by seat
-  late var players = _makePlayers(widget.game.minPlayers);
+  late var players = _makePlayers((widget.initialPlayers ?? widget.game.minPlayers).clamp(widget.game.minPlayers, widget.game.maxPlayers));
   int? best; // solo games: best score on this phone
   bool newBest = false;
   late var wins = List.filled(players.length, 0);
@@ -131,7 +133,7 @@ class _LocalGameShellState extends State<LocalGameShell> {
         players = _makePlayers(players.length);
       });
 
-  bool teams = false; // 2 vs 2, for games that have a team version and 4 players
+  late bool teams = widget.initialTeams; // 2 vs 2, for games that have a team version and 4 players
 
   /// The game being played: its team version when TEAMS is on.
   LocalGameInfo get _game => teams && players.length == 4 && widget.game.teamVariant != null ? widget.game.teamVariant! : widget.game;

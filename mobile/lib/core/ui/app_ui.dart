@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'app_flavor.dart';
 import 'app_theme_ext.dart';
-import 'party_logo.dart';
+import 'logo.dart';
 
 export 'app_theme_ext.dart';
-export 'party_logo.dart';
+export 'logo.dart';
 
 /// Colours taken from the app logo: deep navy, neon blue vs red, and gold.
 /// The flat app swaps the navy for board-game blues (sky background, dark-blue panels).
@@ -89,23 +89,11 @@ class _Glows extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// The app logo with a soft neon glow behind it.
 class AppLogo extends StatelessWidget {
   final double size;
   const AppLogo({super.key, this.size = 180});
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: AppColors.blue.withValues(alpha: 0.35), blurRadius: size * 0.3, offset: Offset(-size * 0.06, 0)),
-            BoxShadow(color: AppColors.red.withValues(alpha: 0.3), blurRadius: size * 0.3, offset: Offset(size * 0.06, 0)),
-          ],
-        ),
-        child: PartyLogoIcon(size: size),
-      );
+  Widget build(BuildContext context) => LogoIcon(size: size);
 }
 
 /// Small caps heading for a section of a page.

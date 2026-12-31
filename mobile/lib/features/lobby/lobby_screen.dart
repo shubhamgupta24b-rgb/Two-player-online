@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/ui/app_flavor.dart';
 import '../../core/auth/authentication_manager.dart';
 import '../../core/network/socket_manager.dart';
 import '../../core/room/room_manager.dart';
@@ -290,7 +291,7 @@ class _CodeCard extends StatelessWidget {
             if (context.mounted) showToast(context, 'Room code $code copied', tone: Tone.success);
           }),
           const SizedBox(width: 8),
-          small(GameIcons.share, 'Share', () => shareText(context, 'Join my Party Games room: $code', copied: 'Room code $code copied')),
+          small(GameIcons.share, 'Share', () => shareText(context, 'Join my $appName room: $code', copied: 'Room code $code copied')),
         ]),
         const SizedBox(height: 10),
         Text(quickPlay ? 'New players are matched in automatically, or join with this code' : 'Friends tap Join room and enter this code',

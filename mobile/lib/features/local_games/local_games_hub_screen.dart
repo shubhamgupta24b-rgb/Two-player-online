@@ -161,7 +161,9 @@ const _counts = <int?>[null, 2, 3, 4, 5];
 /// Every game that runs on one device (spec 4.4, mockup app/Hub.dc.html): search, category
 /// tabs, a player-count filter, recently played and favourites (the star, or long-press).
 class LocalGamesHubScreen extends StatefulWidget {
-  const LocalGamesHubScreen({super.key});
+  final int? players;
+  final bool teamOnly;
+  const LocalGamesHubScreen({super.key, this.players, this.teamOnly = false});
   @override
   State<LocalGamesHubScreen> createState() => _LocalGamesHubScreenState();
 }
@@ -170,6 +172,7 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
   final _entriesList = _entries();
   final _search = TextEditingController();
   var filter = _Filter.all;
+  bool _searching = false;
   int? players; // null: any
   Set<String> favourites = {};
   List<String> recent = const [];
@@ -177,6 +180,11 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.players == 1) {
+      filter = _Filter.solo;
+    } else {
+      players = widget.players;
+    }
     _search.addListener(() => setState(() {}));
     _load();
   }
@@ -198,7 +206,14 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
   }
 
   Future<void> _open(_Entry e) async {
-    await Navigator.push(context, MaterialPageRoute(builder: e.open));
+    final game = localGames.where((g) => g.id == e.id).firstOrNull;
+    await Navigator.push(context, MaterialPageRoute(
+      builder: game == null ? e.open : (_) => LocalGameShell(
+        game: game,
+        initialPlayers: players,
+        initialTeams: widget.teamOnly,
+      ),
+    ));
     _load(); // a game may have just been played
   }
 
@@ -211,6 +226,7 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
   }
 
   bool _matches(_Entry e) {
+    if (widget.teamOnly && !localGames.any((g) => g.id == e.id && g.teamVariant != null)) return false;
     final q = _search.text.trim().toLowerCase();
     if (q.isNotEmpty && !e.title.toLowerCase().contains(q) && !e.tagline.toLowerCase().contains(q)) return false;
     if (players case final n?) {
@@ -231,7 +247,13 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tk;
-    final shown = _entriesList.where(_matches).toList();
+    final matches = _entriesList.where(_matches).toList();
+    final shown = widget.players == null ? matches : [
+      for (final id in _covers)
+        for (final game in matches)
+          if (game.id == id) game,
+      ...matches.where((game) => !_covers.contains(game.id)),
+    ];
     final together = shown.where((e) => !e.solo).toList(), solo = shown.where((e) => e.solo).toList();
     final query = _search.text.trim();
     final browsing = filter == _Filter.all && query.isEmpty && players == null;
@@ -242,16 +264,18 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
     Widget grid(List<_Entry> items) => SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
           sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 230, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 196),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: (MediaQuery.sizeOf(context).width - 44) / 3 +
+                  MediaQuery.textScalerOf(context).scale(40) + 6,
+            ),
             delegate: SliverChildBuilderDelegate(
               (_, i) {
                 final e = items[i];
-                return GameTile(
-                  id: e.id,
-                  title: e.title,
-                  color: e.color,
-                  minPlayers: e.minPlayers,
-                  maxPlayers: e.maxPlayers,
+                return _GalleryTile(
+                  entry: e,
                   favourite: favourites.contains(e.id),
                   onTap: () => _open(e),
                   onStar: () => _toggleFavourite(e),
@@ -267,6 +291,34 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
         child: SafeArea(
           bottom: false,
           child: CustomScrollView(slivers: [
+            if (widget.players != null) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 14),
+                  child: Row(children: [
+                    const BackButton(),
+                    Expanded(child: _searching
+                        ? TextField(
+                            controller: _search,
+                            autofocus: true,
+                            style: TextStyle(color: t.onBg),
+                            decoration: const InputDecoration(hintText: 'Find a game'),
+                          )
+                        : Text(widget.teamOnly ? '2 vs 2' : widget.players == 5
+                            ? '5–6 player games' : '${widget.players} player games',
+                            style: TextStyle(fontFamily: 'Barlow Condensed', fontSize: 26, color: t.onBg))),
+                    IconButton(
+                      tooltip: _searching ? 'Close search' : 'Find a game',
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _searching = !_searching);
+                      },
+                      icon: Icon(_searching ? Icons.close : Icons.search),
+                    ),
+                  ]),
+                ),
+              ),
+            ] else ...[
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
@@ -312,6 +364,7 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            ],
             if (browsing && recentEntries.isNotEmpty) ...[
               section('Recently played'),
               SliverToBoxAdapter(
@@ -336,15 +389,15 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
                     GameIcon(filter == _Filter.favourites ? GameIcons.star : GameIcons.search, size: 44, color: t.onBgMuted),
                     const SizedBox(height: 10),
                     Text(
-                      filter == _Filter.favourites && query.isEmpty ? 'No favourites yet. Tap the star on any game to add it here.' : 'No games match "$query".',
+                      filter == _Filter.favourites && query.isEmpty ? 'No favourites yet. Long-press a game to add it here.' : 'No games match "$query".',
                       textAlign: TextAlign.center,
                       style: t.styles.body.copyWith(color: t.onBgMuted),
                     ),
-                    if (query.isNotEmpty || players != null) ...[
+                    if (query.isNotEmpty || (widget.players == null && players != null)) ...[
                       const SizedBox(height: 12),
                       KitButton('Clear search', style: KitButtonStyle.outline, onPressed: () {
                         _search.clear();
-                        setState(() => players = null);
+                        if (widget.players == null) setState(() => players = null);
                       }),
                     ],
                   ]),
@@ -359,6 +412,56 @@ class _LocalGamesHubScreenState extends State<LocalGamesHubScreen> {
           ]),
         ),
       ),
+    );
+  }
+}
+
+const _covers = {'air_hockey', 'connect_four', 'crush_it', 'battleship', 'ludo', 'dots_boxes'};
+
+class _GalleryTile extends StatelessWidget {
+  const _GalleryTile({required this.entry, required this.favourite, required this.onTap, required this.onStar});
+
+  final _Entry entry;
+  final bool favourite;
+  final VoidCallback onTap, onStar;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = GameArt(id: entry.id, color: entry.color, fade: false);
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onStar,
+      borderRadius: BorderRadius.circular(10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // The picture stands alone on screen; screen readers still hear who can play.
+        Semantics(
+          label: playersLabel(entry.minPlayers, entry.maxPlayers),
+          excludeSemantics: true,
+          child: AspectRatio(
+            aspectRatio: 3 / 2,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: _covers.contains(entry.id)
+                  ? Image.asset('assets/gallery/${entry.id}.png', fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => fallback)
+                  : fallback,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Row(children: [
+            Expanded(child: Text(entry.title,
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, height: 1.25, fontWeight: FontWeight.w800, color: context.tk.onBg))),
+            if (favourite)
+              Semantics(
+                container: true, button: true, label: 'Unstar ${entry.title}',
+                child: GestureDetector(onTap: onStar, child: const Icon(Icons.star, size: 18, color: Brand.gold)),
+              ),
+          ]),
+        ),
+      ]),
     );
   }
 }
